@@ -1,8 +1,12 @@
 """WORM CANDY 피클 뇌 아레나 — 공개 관전·랭킹 보드 백엔드.
 
 미니앱 페이지는 바깥 인터넷에 바로 닿지 못하므로, 여기서 game.haruya.cloud 의
-읽기 전용 공개 API(/api/stats/*)를 대신 읽어 정리해서 넘겨준다.
+읽기 전용 공개 API(/api/brains, /api/ai-leaderboard)를 대신 읽어 정리해서 넘겨준다.
 쓰기(뇌 제출)는 하지 않는다.
+
+임베드 확인은 플랫폼 루트가 아니라 게임 직접 실행 주소(/games/wormcandy/index.html)의
+헤더를 본다. 그 주소에만 X-Frame-Options 가 없고 CSP frame-ancestors 로 다른 출처
+임베드를 허용한다.
 """
 import json
 import os
@@ -14,6 +18,7 @@ from flask import Flask, jsonify
 app = Flask(__name__)
 
 GAME_BASE = os.environ.get("GAME_BASE", "https://game.haruya.cloud").rstrip("/")
+GAME_PAGE_PATH = "/games/wormcandy/index.html"  # 게임 직접 실행 주소 (임베드 허용 대상)
 CACHE_TTL = 20          # 초 — 이 안에 다시 부르면 캐시 사용
 FORCE_MIN_INTERVAL = 5  # 초 — 새로고침 연타로 게임 서버를 긁지 않도록
 TIMEOUT = 6
@@ -51,6 +56,17 @@ def _get_json(url):
     r = requests.get(url, timeout=TIMEOUT, headers=UA)
     r.raise_for_status()
     return r.json()
+
+
+def _get_json_first(paths):
+    """정식 경로를 먼저 읽고, 실패하면 호환 별칭 경로로 넘어간다."""
+    last = None
+    for path in paths:
+        try:
+            return _get_json(GAME_BASE + path)
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last
 
 
 def _norm_brain(b):
@@ -106,7 +122,7 @@ def _norm_leader(rows):
 
 def _check_embed():
     """게임 화면을 iframe으로 끼워 넣을 수 있는지 실제 응답 헤더로 확인한다."""
-    url = GAME_BASE + "/"
+    url = GAME_BASE + GAME_PAGE_PATH
     info = {"url": url, "allowed": False, "reason": "", "status": 0}
     try:
         r = requests.head(url, timeout=TIMEOUT, allow_redirects=True, headers=UA)
@@ -136,8 +152,8 @@ def _check_embed():
 
 
 def _fetch_snapshot():
-    brains_raw = _get_json(GAME_BASE + "/api/stats/brains")
-    leader_raw = _get_json(GAME_BASE + "/api/stats/ai-leaderboard")
+    brains_raw = _get_json_first(["/api/brains", "/api/stats/brains"])
+    leader_raw = _get_json_first(["/api/ai-leaderboard", "/api/stats/ai-leaderboard"])
     return {
         "ok": True,
         "source": GAME_BASE,

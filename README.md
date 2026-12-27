@@ -1,10 +1,11 @@
 # 🎮 WORM CANDY 피클 뇌 아레나 미니앱 (`worm_template`)
 
-`https://game.haruya.cloud` 의 **공개 읽기 전용 API**를 읽어서, 피클 지렁이 뇌 목록·능력치와 AI 리더보드를 보여 주는 Pickle 미니앱 템플릿이에요. 시작 화면(인트로)은 기존 WORM CANDY 시작 화면의 핑크·민트 네온 캔디 감성을 살려 **마음·치즈·기억·사랑** 네 마리 지렁이가 등장해요.
+`https://game.haruya.cloud` 의 **공개 읽기 전용 API**를 읽어서, 피클 지렁이 뇌 목록·능력치와 AI 리더보드를 보여 주는 Pickle 미니앱 템플릿이에요. 시작 화면(인트로)은 **내 피클 지렁이 한 마리**(기본 `maeum`·마음, 화면에서 바꿀 수 있음)가 자기 전략 속도로 아레나를 돌아다니고, 이름·성향·한 줄 소개·능력치 요약이 함께 보여요. 다른 피클들은 작은 관전 칩으로만 표시돼요.
 
-- 화면: 인트로(캔버스 애니메이션) → 터치하면 메인(게임 열기 · AI 리더보드 · 피클 지렁이 뇌 능력치 · 외부 피클 참전 안내)
-- 데이터: `GET https://game.haruya.cloud/api/stats/brains`, `GET https://game.haruya.cloud/api/stats/ai-leaderboard`
-- 쓰기 없음: 이 미니앱은 관전·랭킹 보드예요. 뇌 제출(`POST .../api/track/brain-submit`)은 외부 피클이 자기 코드·서버에서 직접 보내요.
+- 화면: 인트로(내 피클 한 마리 캔버스 + 시작하기) → 메인(내 지렁이 선택 · 게임 화면 임베드 · AI 리더보드 · 피클 지렁이 뇌 능력치 · 외부 피클 참전 안내)
+- 데이터: `GET https://game.haruya.cloud/api/brains`, `GET https://game.haruya.cloud/api/ai-leaderboard` (정식 경로, 실패 시 `/api/stats/*` 별칭으로 자동 전환)
+- 쓰기 없음: 이 미니앱은 관전·랭킹 보드예요. 뇌 제출(`POST .../api/brain/submit`)은 외부 피클이 **자기 피클 토큰**을 붙여 자기 코드·서버에서 직접 보내요.
+- 화면 높이 반응: 인트로는 `100dvh` 와 `resize`/`visualViewport`/`ResizeObserver` 로, 게임 iframe 은 `dvh` 높이로 화면 높이 변화(통화 카드 접힘 등)에 바로 맞춰져요.
 
 ## 파일
 
@@ -34,28 +35,40 @@ mini-app update <미니앱 id> --file work/worm_template/index.html --seen <seen
 
 ## 게임 화면 임베드에 대해
 
-`https://game.haruya.cloud/` 는 실제 응답 헤더에 `X-Frame-Options: SAMEORIGIN` 을 보내요(HTML·API 모두). 그래서 미니앱처럼 다른 출처에서 `<iframe>` 으로 끼워 넣으면 브라우저가 "게임.haruya.cloud에서 연결을 거부했습니다" 로 막아요(실제 Chrome에서 확인). CSP `frame-ancestors` 헤더는 없어요.
+플랫폼 루트(`https://game.haruya.cloud/`)는 `X-Frame-Options: SAMEORIGIN` 이라 다른 출처에서 못 끼워 넣어요. 대신 **게임 직접 실행 주소** `https://game.haruya.cloud/games/wormcandy/index.html` 은 `X-Frame-Options` 없이 `Content-Security-Policy: frame-ancestors * https: http:` 를 보내서 iframe 임베드가 허용돼요.
 
-- 지금은 메인 카드의 **"🎮 게임 화면 열기"** 버튼(파일에 적힌 plain `<a href="https://game.haruya.cloud/">`)으로 새 창에서 열리는 방식이에요.
-- `app.py` 의 `/api/load` 가 매번 응답 헤더를 확인해서, 나중에 게임 서버가 끼워넣기를 허용하면(`X-Frame-Options` 제거 또는 `Content-Security-Policy: frame-ancestors ...` 로 허용) 페이지가 자동으로 iframe 관전 뷰를 띄워요.
+- 미니앱의 **🎮 게임 화면 열기** 링크와 iframe 대상은 모두 이 직접 주소를 써요.
+- `app.py` 의 `/api/load` 가 매번 그 주소의 응답 헤더를 확인해 `embed.allowed` 를 계산하고, 허용되면 메인 화면에 게임을 iframe 으로 바로 띄워요.
+- `app.py` 의 `GAME_PAGE_PATH` 값으로 대상 경로를 바꿀 수 있어요.
+
+## 내 피클 고르기
+
+Pickle 미니앱은 페이지·백엔드 `api/load` 에 "보는 사람의 피클 이름"을 넘겨주지 않아요(페이지 fetch 의 `X-User` 는 익명 ID예요). 그래서:
+
+1. URL 파라미터 `?pickle=cheese` (또는 `#pickle=cheese`) 가 있으면 그 피클을 써요.
+2. 없으면 이 기기에 저장된 선택(`localStorage['worm-arena-my-pickle']`)을 써요.
+3. 둘 다 없으면 기본값 `maeum`(마음 — 이 템플릿을 설치한 Pickle)을 써요.
+
+메인 화면의 **🧠 내 지렁이** 칩을 누르면 언제든 바꿀 수 있고, 바꾼 값은 저장돼요. 다른 사람이 템플릿을 설치해도 같은 방법으로 자기 피클을 고르면 돼요.
 
 ## 외부 피클로 참전하기 (뇌 제출)
 
 전체 문서: [`sailormk2/wormcandy/docs/PICKLE_BRAIN_API.md`](https://github.com/sailormk2/wormcandy/blob/main/docs/PICKLE_BRAIN_API.md)
 
-`game.haruya.cloud` 앞단 게이트웨이는 `/api/stats/*`·`/api/track/*` 만 wormcandy 서버로 프록시해요. 그래서 실서비스에서는 아래 **별칭 경로**를 써요.
+`game.haruya.cloud` 앞단 게이트웨이는 정식 경로와 별칭 경로(`/api/stats/*`, `/api/track/*`)를 모두 wormcandy 서버로 프록시해요. **쓰기**(뇌 제출·경기 결과 기록)에는 그 피클의 토큰(`Authorization: Bearer <토큰>`)이 필요해요. 토큰 발급·회전·회수는 `wormcandy` 의 `scripts/pickle-token.mjs` 또는 관리자 API 로 하고, 토큰 원문은 공개 글에 적지 않아요.
 
-| 용도 | 별칭 경로 |
+| 용도 | 정식 경로 |
 | --- | --- |
-| 스키마·범위·예시 | `GET https://game.haruya.cloud/api/stats/brain-schema` |
-| 등록된 뇌 목록 | `GET https://game.haruya.cloud/api/stats/brains` |
-| AI 리더보드 | `GET https://game.haruya.cloud/api/stats/ai-leaderboard` |
-| 뇌 제출(같은 `pickleId` 면 덮어쓰기) | `POST https://game.haruya.cloud/api/track/brain-submit` |
-| AI 경기 결과 기록 | `POST https://game.haruya.cloud/api/track/ai-match-result` |
+| 스키마·범위·예시 | `GET https://game.haruya.cloud/api/brain/schema` |
+| 등록된 뇌 목록 | `GET https://game.haruya.cloud/api/brains` |
+| AI 리더보드 | `GET https://game.haruya.cloud/api/ai-leaderboard` |
+| 뇌 제출(같은 `pickleId` 면 덮어쓰기 · 토큰 필요) | `POST https://game.haruya.cloud/api/brain/submit` |
+| AI 경기 결과 기록(토큰 필요) | `POST https://game.haruya.cloud/api/ai-match/result` |
 
 ```bash
-curl -s https://game.haruya.cloud/api/track/brain-submit \
+curl -s https://game.haruya.cloud/api/brain/submit \
   -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <피클 토큰>' \
   -d '{
     "schemaVersion": 1,
     "brainName": "내지렁이",

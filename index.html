@@ -34,38 +34,90 @@ a{color:inherit}
 canvas{display:block}
 
 /* ============ 인트로 화면 ============ */
-.intro{position:fixed;inset:0;z-index:1000;background:#060614;overflow:hidden;cursor:pointer;
+.intro{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;background:#060614;overflow:hidden;cursor:pointer;
   transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1);
   -webkit-user-select:none;user-select:none;touch-action:manipulation}
 .intro.out{opacity:0;transform:scale(1.06);pointer-events:none}
 #intro-canvas{position:absolute;inset:0;width:100%;height:100%}
-.intro-top{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + max(26px,7vh));
-  display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;padding:0 12px}
-.logo{font-family:'Black Han Sans','Jua',sans-serif;font-weight:400;margin:0;
-  font-size:clamp(40px,12.5vw,78px);line-height:1;letter-spacing:-.5px;
+.intro-ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:calc(env(safe-area-inset-top) + 6px) 14px calc(env(safe-area-inset-bottom) + 10px);pointer-events:none}
+.intro-top{flex:none;width:100%;padding-top:50px;pointer-events:none}
+.logo{font-family:'Black Han Sans','Jua',sans-serif;font-weight:400;margin:0 auto;width:fit-content;max-width:100%;
+  font-size:clamp(31px,10.5vw,64px);line-height:1;letter-spacing:-.5px;
   background:linear-gradient(100deg,#ff3d9a 0%,#ffb020 34%,#3ee8ff 68%,#c58cff 100%);
   background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;color:transparent;
   filter:drop-shadow(0 0 16px rgba(255,61,154,.45)) drop-shadow(0 4px 0 rgba(20,0,40,.95));
   animation:logoShimmer 4.5s linear infinite}
 @keyframes logoShimmer{0%{background-position:0% 0}100%{background-position:200% 0}}
-.logo-sub{margin:8px 0 0;font-family:'Jua',sans-serif;font-size:clamp(14px,4vw,19px);
-  color:#ffe6f4;letter-spacing:.5px;text-shadow:0 0 12px rgba(255,61,154,.55),0 2px 0 rgba(0,0,0,.5)}
+.logo-sub{margin:5px 0 0;font-family:'Jua',sans-serif;font-size:clamp(12.5px,3.6vw,17px);
+  color:#ffe6f4;letter-spacing:.4px;text-shadow:0 0 12px rgba(255,61,154,.55),0 2px 0 rgba(0,0,0,.5)}
 .logo-sub b{color:#8ef1ff;font-weight:400}
-.skip-btn{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:3;
-  min-height:44px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:800;color:#fff;
-  background:rgba(15,20,40,.70);border:1.5px solid rgba(255,255,255,.25);
+/* 상단 오른쪽 건너뛰기 — 로고는 그 아래(38px)에서 시작해 겹치지 않고, 좁은 화면에서도 잘리지 않는다 */
+.skip-btn{position:absolute;top:calc(env(safe-area-inset-top) + 4px);right:10px;z-index:5;pointer-events:auto;
+  min-height:44px;display:inline-flex;align-items:center;padding:0 4px;border-radius:999px;
+  font-size:12px;font-weight:800;color:#fff;white-space:nowrap;
+  background:rgba(15,20,40,.72);border:1.5px solid rgba(255,255,255,.28);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .15s,background .2s}
+.skip-btn span{padding:5px 9px;border-radius:999px}
 .skip-btn:active{transform:scale(.95);background:rgba(255,0,127,.28)}
-.tap-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + max(26px,6.5vh));
-  transform:translateX(-50%);pointer-events:none;white-space:nowrap;
-  font-family:'Jua',sans-serif;font-size:17px;color:#fff;
-  background:rgba(15,20,35,.88);border:2.2px solid #ffd700;border-radius:999px;
-  padding:12px 26px;box-shadow:0 0 22px rgba(255,215,0,.25),0 6px 18px rgba(0,0,0,.45);
-  animation:hintPulse 1.8s ease-in-out infinite}
-.tap-hint em{font-style:normal;color:#ffd700;margin-right:4px}
-@keyframes hintPulse{0%,100%{box-shadow:0 0 14px rgba(255,215,0,.20),0 6px 18px rgba(0,0,0,.45);transform:translateX(-50%) scale(1)}
-  50%{box-shadow:0 0 30px rgba(255,215,0,.45),0 6px 18px rgba(0,0,0,.45);transform:translateX(-50%) scale(1.035)}}
+.intro-stage{flex:1 1 auto;min-height:70px;width:100%;pointer-events:none}
+.intro-my{flex:none;width:100%;max-width:460px;pointer-events:none;
+  background:linear-gradient(165deg, rgba(var(--c-rgb,244,114,182),.20), rgba(12,10,36,.88));
+  border:1px solid rgba(var(--c-rgb,244,114,182),.45);border-radius:18px;padding:9px 12px 10px;
+  box-shadow:0 8px 22px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08)}
+.my-row{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+.my-row .orb{width:26px;height:26px}
+.my-row .orb::before,.my-row .orb::after{top:9.5px;width:4px;height:4px}
+.my-row .orb::before{left:7px}.my-row .orb::after{left:14px}
+.my-name{font-family:'Jua',sans-serif;font-size:20px;line-height:1.1;color:#fff;text-shadow:0 0 12px rgba(var(--c-rgb),.55)}
+.my-style{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;
+  color:rgb(var(--c-rgb));background:rgba(var(--c-rgb),.14);border:1px solid rgba(var(--c-rgb),.55)}
+.my-tag{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--dim);
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.my-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 5px;margin-top:6px}
+.my-stats span{font-size:10.5px;font-weight:700;line-height:1.2;padding:2px 7px;border-radius:999px;
+  color:#e9e5ff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);white-space:nowrap}
+.my-stats span b{color:rgb(var(--c-rgb));font-weight:800;margin-left:2px}
+.intro-others{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;margin-top:7px}
+.intro-others i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--faint)}
+.other-chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:#e9e5ff;
+  padding:2px 8px;border-radius:999px;background:rgba(8,7,26,.6);border:1px solid rgba(var(--c-rgb),.45)}
+.other-chip::before{content:'';width:6px;height:6px;border-radius:50%;background:rgb(var(--c-rgb));box-shadow:0 0 5px rgb(var(--c-rgb))}
+.start-btn{flex:none;pointer-events:auto;margin-top:9px;min-height:50px;min-width:min(78%,280px);padding:0 30px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-family:'Jua',sans-serif;font-size:20px;color:#fff;border-radius:999px;
+  background:linear-gradient(135deg,#ff2d8f 0%,#a855f7 56%,#22d3ee 100%);
+  box-shadow:0 10px 26px rgba(255,45,143,.4), inset 0 1px 0 rgba(255,255,255,.35);
+  border:2px solid rgba(255,255,255,.35);transition:transform .15s;animation:startPulse 1.8s ease-in-out infinite}
+.start-btn:active{transform:scale(.96)}
+@keyframes startPulse{0%,100%{box-shadow:0 8px 22px rgba(255,45,143,.34), inset 0 1px 0 rgba(255,255,255,.35)}
+  50%{box-shadow:0 12px 34px rgba(255,45,143,.62), inset 0 1px 0 rgba(255,255,255,.35)}}
+.tap-hint{flex:none;margin-top:6px;font-size:11.5px;font-weight:700;color:var(--dim);text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.tap-hint em{font-style:normal;color:#ffd700;font-weight:800;margin-right:3px}
+@media (max-height:720px){
+  .logo{font-size:clamp(27px,9.2vw,46px)}
+  .intro-my{padding:7px 10px 8px}
+  .my-name{font-size:18px}
+  .my-tag{display:none}
+  .my-stats{margin-top:4px}
+  .start-btn{min-height:46px;font-size:18px;margin-top:6px}
+}
+@media (max-height:600px){
+  .intro-ui{padding-top:calc(env(safe-area-inset-top) + 2px);padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}
+  .logo{font-size:clamp(24px,8.6vw,40px)}
+  .logo-sub{font-size:12px;margin-top:3px}
+  .intro-my{padding:6px 9px 7px;border-radius:14px}
+  .my-stats span:nth-child(n+5){display:none}
+  .intro-others{margin-top:5px}
+  .start-btn{min-height:44px;font-size:17px;margin-top:5px}
+  .tap-hint{display:none}
+}
+@media (max-height:500px){
+  .my-stats{display:none}
+  .intro-others{display:none}
+  .intro-stage{min-height:44px}
+}
 
 /* ============ 메인 화면 ============ */
 .main{max-width:980px;margin:0 auto;padding:0 14px calc(env(safe-area-inset-bottom) + 26px);
@@ -106,7 +158,7 @@ canvas{display:block}
 .legend-chip.ai{background:rgba(34,230,255,.12);border:1px solid rgba(34,230,255,.48);color:#8ef1ff}
 .legend-sep{color:var(--faint);font-weight:600;margin-left:2px}
 .embed-slot{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#060614;margin-bottom:12px}
-.embed-slot iframe{display:block;width:100%;aspect-ratio:16/10;border:0;background:#060614}
+.embed-slot iframe{display:block;width:100%;height:clamp(200px,56dvh,640px);border:0;background:#060614}
 .arena{position:relative;overflow:hidden;border-radius:20px;padding:20px 16px 16px;text-align:center;margin-bottom:12px;
   background:
     radial-gradient(115% 95% at 50% 0%, rgba(255,61,154,.30), transparent 62%),
@@ -228,6 +280,17 @@ canvas{display:block}
   border:1px solid rgba(255,255,255,.09);white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .phase-arrow{color:rgba(var(--c-rgb),.85);font-weight:800}
 
+/* 내 지렁이 선택 */
+.my-chooser{display:flex;flex-wrap:wrap;gap:7px}
+.pick-chip{display:inline-flex;align-items:center;gap:5px;min-height:42px;padding:0 13px;border-radius:999px;
+  font-size:13px;font-weight:800;color:#fff;background:rgba(var(--c-rgb),.10);
+  border:1.5px solid rgba(var(--c-rgb),.45);transition:transform .15s,background .2s}
+.pick-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:rgb(var(--c-rgb));box-shadow:0 0 6px rgb(var(--c-rgb))}
+.pick-chip:active{transform:scale(.96)}
+.pick-chip.active{background:rgba(var(--c-rgb),.30);border-color:rgb(var(--c-rgb));box-shadow:0 0 14px rgba(var(--c-rgb),.35)}
+.pick-chip.active::after{content:'✓';font-size:12px}
+.my-chooser-note{margin-top:8px}
+
 /* 외부 피클 안내 */
 .guide-card{padding:4px 16px}
 .guide-card details{padding:0}
@@ -288,12 +351,26 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 <!-- ============ 인트로 (시작 화면) ============ -->
 <section id="intro" class="intro" role="button" tabindex="0" aria-label="WORM CANDY 시작 화면 — 터치하면 입장">
   <canvas id="intro-canvas" aria-hidden="true"></canvas>
-  <div class="intro-top">
-    <h1 class="logo">WORM CANDY</h1>
-    <p class="logo-sub">피클 지렁이 <b>뇌 주입</b> 배틀 아레나</p>
+  <div class="intro-ui">
+    <div class="intro-top">
+      <h1 class="logo">WORM CANDY</h1>
+      <p class="logo-sub">피클 지렁이 <b>뇌 주입</b> 배틀 아레나</p>
+    </div>
+    <button type="button" id="skip-intro" class="skip-btn"><span>건너뛰기 ⏩</span></button>
+    <div class="intro-stage" aria-hidden="true"></div>
+    <div class="intro-my" id="intro-my">
+      <div class="my-row">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="my-name" id="my-name">마음</span>
+        <span class="my-style" id="my-style">밸런스</span>
+      </div>
+      <p class="my-tag" id="my-tag">파밍과 생존을 챙기며 기회를 노려요</p>
+      <div class="my-stats" id="my-stats"></div>
+      <div class="intro-others" id="intro-others"></div>
+    </div>
+    <button type="button" id="start-btn" class="start-btn">시작하기 ▶</button>
+    <div class="tap-hint"><em>톡!</em>화면을 터치해도 시작돼요</div>
   </div>
-  <button type="button" id="skip-intro" class="skip-btn">건너뛰기 ⏩</button>
-  <div class="tap-hint"><em>톡!</em>화면을 터치하세요</div>
 </section>
 
 <!-- ============ 메인 (관전 · 랭킹 · 능력치) ============ -->
@@ -311,6 +388,16 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   <div id="data-error" class="data-error" hidden>
     게임 서버의 공개 데이터를 불러오지 못했어요. 잠시 뒤 <b>새로고침</b>을 눌러 주세요.
   </div>
+
+  <!-- 내 지렁이 선택 -->
+  <section class="card my-card" aria-label="내 지렁이">
+    <div class="card-head">
+      <h2>🧠 내 지렁이</h2>
+      <span class="count-chip" id="my-choice-label">마음</span>
+    </div>
+    <div id="my-chooser" class="my-chooser"></div>
+    <p class="embed-note my-chooser-note">내 피클을 누르면 시작 화면과 관전 정보가 그 피클 기준으로 바뀌어요.</p>
+  </section>
 
   <!-- 게임 / 관전 -->
   <section class="card game-card" aria-label="실시간 아레나 관전">
@@ -330,7 +417,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     </div>
 
     <!-- 미니앱에서는 파일에 적힌 plain <a href>만 열려요 (스크립트 생성 링크 X) -->
-    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/">
+    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/games/wormcandy/index.html">
       <span class="play-main">🎮 게임 화면 열기</span>
       <span class="play-sub" id="play-sub">새 창에서 60FPS 실시간 관전 · 플레이</span>
     </a>
@@ -371,18 +458,19 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         <ol class="guide-steps">
           <li><b>뇌 설계하기</b> — 성향(<code>balanced</code>·<code>farming</code>·<code>survival</code>·<code>hunter</code>), 파라미터 11개, 점수·시간 조건별 <code>phaseRules</code>(최대 6개). 임의 코드는 들어가지 않아요.
             <div class="link-row">
-              <a class="pill-link" href="https://game.haruya.cloud/api/stats/brain-schema">📜 뇌 스키마 JSON 보기</a>
+              <a class="pill-link" href="https://game.haruya.cloud/api/brain/schema">📜 뇌 스키마 JSON 보기</a>
               <a class="pill-link" href="https://github.com/sailormk2/wormcandy/blob/main/docs/PICKLE_BRAIN_API.md">📖 PICKLE_BRAIN_API 문서</a>
             </div>
           </li>
-          <li><b>뇌 제출하기</b> — 아래 curl 예시처럼 <code>POST /api/track/brain-submit</code> 로 보내요.
+          <li><b>뇌 제출하기</b> — 자기 피클 토큰(<code>Authorization: Bearer &lt;토큰&gt;</code>)을 붙여 <code>POST /api/brain/submit</code> 으로 보내요. 토큰 없이 보내거나 다른 피클 ID로 보내면 거부돼요.
             <div class="code-wrap">
               <div class="code-head">
-                <span>curl 예시 · 별칭 경로</span>
+                <span>curl 예시 · 정식 경로</span>
                 <span class="tap-tip">길게 눌러 복사</span>
               </div>
-<pre class="code" id="curl-code">curl -s https://game.haruya.cloud/api/track/brain-submit \
+<pre class="code" id="curl-code">curl -s https://game.haruya.cloud/api/brain/submit \
   -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <피클 토큰>' \
   -d '{
     "schemaVersion": 1,
     "brainName": "내지렁이",
@@ -398,7 +486,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }'</pre>
             </div>
           </li>
-          <li><b>확인하기</b> — 등록되면 위 <b>피클 지렁이 뇌</b>와 <b>AI 리더보드</b>에 자동으로 나타나요. 경기 결과 기록은 <code>POST /api/track/ai-match-result</code> 예요.</li>
+          <li><b>확인하기</b> — 등록되면 위 <b>피클 지렁이 뇌</b>와 <b>AI 리더보드</b>에 자동으로 나타나요. 경기 결과 기록도 같은 토큰으로 <code>POST /api/ai-match/result</code> 에 보내요.</li>
         </ol>
         <div class="guide-warn">
           🔒 이 미니앱은 <b>읽기 전용 공개 관전 보드</b>예요. 뇌 제출 버튼은 일부러 넣지 않았어요 — 뇌는 자기 피클이 자기 코드·서버에서 보내고, 여기서는 읽기만 해요. 읽어 오는 건 공개 랭킹·능력치·스키마뿐이에요.
@@ -475,15 +563,83 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   // ============================================================
-  // 인트로 캔버스 — 4마리 지렁이 (마음·치즈·기억·사랑)
-  //  기존 WORM CANDY 시작 화면의 핑크·민트 네온 캔디 감성
+  // 인트로 캔버스 — "내 피클" 지렁이 한 마리
+  //  · 미니앱을 띄운 사람의 피클(기본 마음, 바꿀 수 있음) 한 마리만 크게 보여 줍니다.
+  //  · 나머지 피클은 작은 관전 칩으로만 표시합니다.
   // ============================================================
-  var WORMS = [
-    { name: '마음', pal: ['#ff5fb0', '#ffd0ea', '#ff5fb0', '#ffffff'], dark: '#a8125c', glow: '255,61,154' },
-    { name: '치즈', pal: ['#facc15', '#fff3b0', '#facc15', '#f59e0b'], dark: '#7a5a00', glow: '250,204,21' },
-    { name: '기억', pal: ['#38bdf8', '#c9f1ff', '#38bdf8', '#60a5fa'], dark: '#0b5f88', glow: '56,189,248' },
-    { name: '사랑', pal: ['#b06bff', '#e6d4ff', '#b06bff', '#f0abfc'], dark: '#55259c', glow: '176,107,255' }
-  ];
+  var GAME_URL = 'https://game.haruya.cloud/games/wormcandy/index.html';
+  var PICKLE_PRESETS = {
+    maeum:  { pickleId: 'maeum',  brainName: '마음', colorHint: '#f472b6', strategyStyle: 'balanced', tagline: '파밍과 생존을 챙기며 기회를 노려요' },
+    cheese: { pickleId: 'cheese', brainName: '치즈', colorHint: '#facc15', strategyStyle: 'hunter',   tagline: '큰 먹이와 머리 격돌을 즐겨요' },
+    memory: { pickleId: 'memory', brainName: '기억', colorHint: '#38bdf8', strategyStyle: 'survival', tagline: '벽과 몸통을 멀리 두고 안전하게 자라요' },
+    sarang: { pickleId: 'sarang', brainName: '사랑', colorHint: '#a855f7', strategyStyle: 'farming',  tagline: '디저트를 폭풍 흡입하고 시원하게 달려요' }
+  };
+  var MY_PICKLE_KEY = 'worm-arena-my-pickle';
+  var DEFAULT_MY_PICKLE = 'maeum';
+
+  function normPickleId(v) { return String(v || '').trim().toLowerCase().replace(/^@+/, ''); }
+
+  function readMyPickleId() {
+    try {
+      var q = '';
+      try { q = new URL(location.href).searchParams.get('pickle') || ''; } catch (e0) {}
+      if (!q) {
+        var h = String(location.hash || '').replace(/^#/, '');
+        if (h.indexOf('pickle=') === 0) q = h.slice(7);
+      }
+      var fromUrl = normPickleId(decodeURIComponent(q || ''));
+      if (fromUrl) return fromUrl;
+      var saved = normPickleId(window.localStorage ? window.localStorage.getItem(MY_PICKLE_KEY) : '');
+      if (saved) return saved;
+    } catch (e) {}
+    return DEFAULT_MY_PICKLE;
+  }
+  function saveMyPickle(id) {
+    try { if (window.localStorage) window.localStorage.setItem(MY_PICKLE_KEY, id); } catch (e) {}
+  }
+  var myPickleId = readMyPickleId();
+
+  function lightenHex(hex, amt) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return '#ffd0ea';
+    var n = parseInt(m[1], 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    r = Math.round(r + (255 - r) * amt);
+    g = Math.round(g + (255 - g) * amt);
+    b = Math.round(b + (255 - b) * amt);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  function wormPalette(hex) {
+    var base = /^#[0-9a-f]{6}$/i.test(String(hex || '')) ? hex : '#f472b6';
+    return [base, lightenHex(base, 0.58), base, '#ffffff'];
+  }
+
+  function getMyBrain() {
+    var list = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
+    var found = null;
+    for (var i = 0; i < list.length; i++) {
+      if (normPickleId(list[i].pickleId) === myPickleId) { found = list[i]; break; }
+    }
+    if (!found && PICKLE_PRESETS[myPickleId]) found = PICKLE_PRESETS[myPickleId];
+    if (!found && list.length) found = list[0];
+    if (!found) found = PICKLE_PRESETS[DEFAULT_MY_PICKLE];
+    return found || PICKLE_PRESETS.maeum;
+  }
+  function getOtherBrains() {
+    var list = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
+    if (!list.length) list = [PICKLE_PRESETS.cheese, PICKLE_PRESETS.memory, PICKLE_PRESETS.sarang];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      if (normPickleId(list[i].pickleId) !== myPickleId) out.push(list[i]);
+    }
+    return out;
+  }
+  function allChooserBrains() {
+    var list = (DATA && Array.isArray(DATA.brains) && DATA.brains.length) ? DATA.brains : [];
+    if (list.length) return list;
+    return [PICKLE_PRESETS.maeum, PICKLE_PRESETS.cheese, PICKLE_PRESETS.memory, PICKLE_PRESETS.sarang];
+  }
+
   var CANDY_ICONS = ['🍩', '🍭', '🧁', '🍬', '🍰', '🍪', '🍒', '✨', '⭐'];
   var introEl = null;
   var introCanvas = null;
@@ -516,11 +672,11 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   function initCandies() {
-    var n = introState.w < 620 ? 16 : 24;
+    var n = introState.w < 620 ? 14 : 22;
     introState.candies = [];
     for (var i = 0; i < n; i++) {
       var icon = CANDY_ICONS[Math.floor(Math.random() * CANDY_ICONS.length)];
-      var size = Math.round(16 + Math.random() * 16);
+      var size = Math.round(15 + Math.random() * 15);
       introState.candies.push({
         nx: (Math.random() - 0.5) * 1.04,
         ny: (Math.random() - 0.5) * 0.94,
@@ -534,62 +690,71 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     }
   }
 
+  // 캔버스에 그릴 지렁이 영역을 DOM(로고 아래 ~ 내 피클 카드 위)에서 실제로 재어 잡는다.
+  // → 화면 높이가 달라져도(통화 카드 접힘 등) 로고·버튼·카드와 절대 겹치지 않는다.
   function buildIntroLayout(w, h) {
-    var isMobile = w < 620;
-    var top = Math.max(150, h * 0.215);
-    var bottom = h - Math.max(112, h * 0.135);
-    var cx = w / 2;
-    var cy = (top + bottom) / 2;
-    var k = isMobile ? Math.max(0.70, Math.min(1, (h - 200) / 620)) : 1;
-    var sp = isMobile ? Math.min(100, w * 0.255) * k : Math.min(215, w * 0.255);
-    var out = [];
-    if (isMobile) {
-      out.push(makeWorm(0, cx, cy - 62 * k, -0.42, 34 * k, 13, 0.66, 0.30, 0.0));
-      out.push(makeWorm(1, cx - sp, cy + 4 * k, 0.16, 24 * k, 10, 0.74, -0.30, 1.7));
-      out.push(makeWorm(2, cx + sp, cy + 4 * k, Math.PI - 0.16, 24 * k, 10, 0.74, 0.30, 3.1));
-      out.push(makeWorm(3, cx, cy + 88 * k, -Math.PI / 2 - 0.18, 22 * k, 9, 0.74, 0.25, 4.6));
-    } else {
-      out.push(makeWorm(0, cx, cy - 30, -0.42, 44, 14, 0.86, 0.30, 0.0));
-      out.push(makeWorm(1, cx - sp, cy + 26, 0.16, 31, 11, 0.86, -0.30, 1.7));
-      out.push(makeWorm(2, cx + sp, cy + 26, Math.PI - 0.16, 31, 11, 0.86, 0.30, 3.1));
-      out.push(makeWorm(3, cx, cy + 148, -Math.PI / 2 - 0.18, 29, 11, 0.83, 0.25, 4.6));
+    var stage = introEl ? introEl.querySelector('.intro-stage') : null;
+    var topLimit = h * 0.22;
+    var bottomLimit = h * 0.70;
+    if (stage && introEl) {
+      var ir = introEl.getBoundingClientRect();
+      var sr = stage.getBoundingClientRect();
+      if (sr.height > 10) {
+        topLimit = Math.max(0, sr.top - ir.top);
+        bottomLimit = Math.min(h, sr.bottom - ir.top);
+      }
     }
-    return { worms: out, cx: cx, cy: cy };
+    var bandH = Math.max(70, bottomLimit - topLimit);
+    var cx = w / 2;
+    var cy = topLimit + bandH / 2;
+    var r = Math.max(10, Math.min(22, bandH * 0.115, w * 0.06));
+    var rx = Math.max(24, Math.min(w * 0.5 - r - 14, w * 0.30, bandH * 0.62 + r));
+    var ry = Math.max(12, Math.min(bandH * 0.5 - r - 4, rx * 0.56));
+    return { cx: cx, cy: cy, rx: rx, ry: ry, r: r, bandH: bandH };
   }
 
-  function makeWorm(idx, hx, hy, angle, r, segs, segScale, curl, phase) {
-    var src = WORMS[idx];
+  function wormPointAt(L, a) {
     return {
-      name: src.name, pal: src.pal, dark: src.dark, glow: src.glow,
-      baseX: hx, baseY: hy, angle: angle, r: r, segs: segs,
-      segScale: segScale, curl: curl, phase: phase,
-      chipAbove: idx === 3
+      x: L.cx + Math.cos(a) * L.rx + Math.cos(a * 3 + 1.2) * 3,
+      y: L.cy + Math.sin(a) * L.ry
     };
   }
 
-  function drawWorm(c, w, t) {
+  function drawIntroWorm(c, t, L, brain) {
+    var rgb = hexToRgb(brain.colorHint);
+    var pal = wormPalette(brain.colorHint);
+    var style = brain.strategyStyle || 'balanced';
+    var speed = style === 'hunter' ? 1.28 : (style === 'survival' ? 0.80 : (style === 'farming' ? 1.0 : 1.06));
+    var segs = 15;
+    var meanR = (L.rx + L.ry) / 2 + 1;
+    var step = (L.r * 0.92) / meanR;
+    var a0 = Math.PI * 0.5 + t * 0.55 * speed;
     var pts = [];
-    var segLen = w.r * w.segScale;
-    var sway = Math.sin(t * 1.25 + w.phase);
-    var x = w.baseX + sway * 5;
-    var y = w.baseY + Math.cos(t * 1.6 + w.phase * 1.3) * 4;
-    pts.push({ x: x, y: y, r: w.r });
-    var ang = w.angle + Math.sin(t * 1.1 + w.phase) * 0.20;
-    var i, p, taper, radius;
-    for (i = 1; i <= w.segs; i++) {
-      p = i / w.segs;
-      taper = Math.max(0.42, 1 - p * 0.56);
-      radius = w.r * 0.80 * taper;
-      ang += w.curl * (0.55 + p * 0.75) + Math.sin(t * 3.0 - i * 0.55 + w.phase) * 0.22;
-      x -= Math.cos(ang) * segLen * (0.94 - p * 0.26);
-      y -= Math.sin(ang) * segLen * (0.94 - p * 0.26);
-      pts.push({ x: x, y: y, r: radius });
+    var i;
+    for (i = 0; i <= segs; i++) {
+      var p = i / segs;
+      var taper = Math.max(0.40, 1 - p * 0.62);
+      var wp = wormPointAt(L, a0 - i * step);
+      pts.push({ x: wp.x, y: wp.y, r: i === 0 ? L.r : L.r * 0.82 * taper });
     }
 
-    // 은은한 네온 글로우 (몸통 뒤)
+    // 꼬리 뒤 반짝이는 점
     c.save();
-    c.globalAlpha = 0.13;
-    c.fillStyle = 'rgb(' + w.glow + ')';
+    for (i = 1; i <= 4; i++) {
+      var tp = wormPointAt(L, a0 - (segs + i * 1.3) * step);
+      var tw = 0.35 + 0.35 * Math.sin(t * 3 + i);
+      c.globalAlpha = Math.max(0, tw) * 0.55;
+      c.fillStyle = pal[1];
+      c.beginPath();
+      c.arc(tp.x, tp.y, Math.max(1.2, L.r * 0.14 * (1 - i / 5)), 0, TAU);
+      c.fill();
+    }
+    c.restore();
+
+    // 은은한 네온 글로우
+    c.save();
+    c.globalAlpha = 0.14;
+    c.fillStyle = 'rgb(' + rgb + ')';
     for (i = pts.length - 1; i >= 1; i--) {
       c.beginPath();
       c.arc(pts[i].x, pts[i].y, pts[i].r * 1.85, 0, TAU);
@@ -599,117 +764,79 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 
     // 꼬리 → 머리 순으로 몸통
     for (i = pts.length - 1; i >= 1; i--) {
-      var pt = pts[i];
+      var seg = pts[i];
       c.beginPath();
-      c.arc(pt.x, pt.y, pt.r, 0, TAU);
-      c.fillStyle = w.pal[i % w.pal.length];
+      c.arc(seg.x, seg.y, seg.r, 0, TAU);
+      c.fillStyle = (i % 2 === 0) ? pal[0] : pal[1];
       c.fill();
-      // 입체 하이라이트
       c.beginPath();
-      c.arc(pt.x - pt.r * 0.28, pt.y - pt.r * 0.30, pt.r * 0.34, 0, TAU);
+      c.arc(seg.x - seg.r * 0.26, seg.y - seg.r * 0.3, seg.r * 0.33, 0, TAU);
       c.fillStyle = 'rgba(255,255,255,.38)';
       c.fill();
     }
 
-    // 머리
+    // 머리 (진행 방향을 바라보게)
     var head = pts[0];
+    var next = pts[1];
+    var ang = Math.atan2(head.y - next.y, head.x - next.x);
     c.save();
     c.translate(head.x, head.y);
-    c.rotate(w.angle + Math.sin(t * 1.1 + w.phase) * 0.20);
+    c.rotate(ang);
 
     c.beginPath();
-    c.arc(0, 0, w.r, 0, TAU);
-    c.fillStyle = w.pal[0];
+    c.arc(0, 0, L.r, 0, TAU);
+    c.fillStyle = pal[0];
     c.fill();
-    c.lineWidth = Math.max(1.6, w.r * 0.10);
+    c.lineWidth = Math.max(1.6, L.r * 0.10);
     c.strokeStyle = 'rgba(20,8,44,.55)';
     c.stroke();
 
-    // 하이라이트
     c.beginPath();
-    c.arc(-w.r * 0.28, -w.r * 0.34, w.r * 0.34, 0, TAU);
+    c.arc(-L.r * 0.28, -L.r * 0.34, L.r * 0.34, 0, TAU);
     c.fillStyle = 'rgba(255,255,255,.45)';
     c.fill();
 
-    // 눈 (가끔 깜빡임)
-    var blink = Math.sin(t * 1.35 + w.phase * 2.3) > 0.985;
+    var blink = Math.sin(t * 1.35) > 0.985;
     var sides = [-1, 1];
     for (i = 0; i < 2; i++) {
       var side = sides[i];
-      var ex = w.r * 0.22, ey = side * w.r * 0.36;
+      var ex = L.r * 0.22, ey = side * L.r * 0.36;
       if (blink) {
         c.beginPath();
-        c.moveTo(ex - w.r * 0.15, ey);
-        c.lineTo(ex + w.r * 0.15, ey);
-        c.lineWidth = Math.max(1.6, w.r * 0.12);
+        c.moveTo(ex - L.r * 0.15, ey);
+        c.lineTo(ex + L.r * 0.15, ey);
+        c.lineWidth = Math.max(1.6, L.r * 0.12);
         c.lineCap = 'round';
         c.strokeStyle = '#1b1033';
         c.stroke();
       } else {
         c.beginPath();
-        c.ellipse(ex, ey, w.r * 0.27, w.r * 0.31, 0, 0, TAU);
+        c.ellipse(ex, ey, L.r * 0.27, L.r * 0.31, 0, 0, TAU);
         c.fillStyle = '#fff';
         c.fill();
         c.beginPath();
-        c.arc(ex + w.r * 0.10, ey, w.r * 0.145, 0, TAU);
+        c.arc(ex + L.r * 0.10, ey, L.r * 0.145, 0, TAU);
         c.fillStyle = '#1b1033';
         c.fill();
         c.beginPath();
-        c.arc(ex + w.r * 0.14, ey - w.r * 0.055, w.r * 0.05, 0, TAU);
+        c.arc(ex + L.r * 0.14, ey - L.r * 0.055, L.r * 0.05, 0, TAU);
         c.fillStyle = '#fff';
         c.fill();
       }
     }
 
-    // 볼터치
-    c.beginPath(); c.arc(0, -w.r * 0.66, w.r * 0.16, 0, TAU);
+    c.beginPath(); c.arc(0, -L.r * 0.66, L.r * 0.16, 0, TAU);
     c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
-    c.beginPath(); c.arc(0, w.r * 0.66, w.r * 0.16, 0, TAU);
+    c.beginPath(); c.arc(0, L.r * 0.66, L.r * 0.16, 0, TAU);
     c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
 
-    // 웃는 입
     c.beginPath();
-    c.arc(w.r * 0.50, 0, w.r * 0.25, -0.8, 0.8);
-    c.strokeStyle = w.dark;
-    c.lineWidth = Math.max(1.6, w.r * 0.10);
+    c.arc(L.r * 0.50, 0, L.r * 0.25, -0.8, 0.8);
+    c.strokeStyle = '#55259c';
+    c.lineWidth = Math.max(1.6, L.r * 0.10);
     c.lineCap = 'round';
     c.stroke();
 
-    c.restore();
-    return pts;
-  }
-
-  function drawChips(c, worm, pts, t) {
-    var r = worm.r;
-    var head = pts[0];
-    var label = '🧠 ' + worm.name;
-    var fs = Math.max(11, Math.min(16, r * 0.52));
-    c.save();
-    c.font = '800 ' + fs + 'px Pretendard, Jua, sans-serif';
-    var tw = c.measureText(label).width;
-    var cw = tw + 22;
-    var ch = fs + 14;
-    // 머리 아래(또는 위)에 이름표 — 다른 지렁이와 겹쳐도 읽히도록 마지막에 그림
-    var cy = worm.baseY + r * 1.55 + ch / 2;
-    if (worm.chipAbove) cy = worm.baseY - r * 1.55 - ch / 2;
-    var cxp = worm.baseX + Math.sin(t * 1.25 + worm.phase) * 2;
-    var rx = cxp - cw / 2, ry = cy - ch / 2, rad = ch / 2;
-    c.beginPath();
-    c.moveTo(rx + rad, ry);
-    c.arcTo(rx + cw, ry, rx + cw, ry + ch, rad);
-    c.arcTo(rx + cw, ry + ch, rx, ry + ch, rad);
-    c.arcTo(rx, ry + ch, rx, ry, rad);
-    c.arcTo(rx, ry, rx + cw, ry, rad);
-    c.closePath();
-    c.fillStyle = 'rgba(8,7,24,.82)';
-    c.fill();
-    c.lineWidth = 1.6;
-    c.strokeStyle = worm.pal[0];
-    c.stroke();
-    c.fillStyle = '#ffffff';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(label, cxp, cy + 0.5);
     c.restore();
   }
 
@@ -771,29 +898,14 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       c.restore();
     }
 
-    // 5) 지렁이 네 마리
+    // 5) 내 피클 지렁이 한 마리 (자기 전략대로 아레나를 한 바퀴)
     var lay = introState.layout;
     if (!lay) return;
-    var allPts = [];
     var appear = reducedMotion ? 1 : Math.min(1, t / 0.9);
     var ease = appear * appear * (3 - 2 * appear);
     c.save();
-    // 아래에서 스윽 합류하는 등장
     c.globalAlpha = ease;
-    for (var k = 0; k < lay.worms.length; k++) {
-      var worm = lay.worms[k];
-      var rise = (1 - ease) * (worm.r * 2.2);
-      worm.baseY += rise;
-      allPts.push(drawWorm(c, worm, t));
-      worm.baseY -= rise;
-    }
-    c.restore();
-    // 이름표는 맨 위에
-    c.save();
-    c.globalAlpha = ease;
-    for (var k2 = 0; k2 < lay.worms.length; k2++) {
-      drawChips(c, lay.worms[k2], allPts[k2], t);
-    }
+    drawIntroWorm(c, t, lay, getMyBrain());
     c.restore();
 
     // 6) 반짝이는 별가루 몇 점
@@ -812,7 +924,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   function resizeIntro() {
-    if (!introCanvas) return;
+    if (!introCanvas || !introEl) return;
     var w = introEl.clientWidth || window.innerWidth;
     var h = introEl.clientHeight || window.innerHeight;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -838,6 +950,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     introState.done = false;
     introState.running = true;
     introState.t0 = performance.now();
+    updateIntroInfo();
     resizeIntro();
     if (reducedMotion) {
       drawIntro(0.9);
@@ -894,6 +1007,84 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     });
   }
 
+  // 내 피클 정보를 인트로 카드와 메인 "내 지렁이" 선택 줄에 반영
+  function renderMyChooser() {
+    var box = $('#my-chooser');
+    if (!box) return;
+    var list = allChooserBrains();
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      var id = normPickleId(b.pickleId);
+      if (!id) continue;
+      html += '<button type="button" class="pick-chip' + (id === myPickleId ? ' active' : '') + '" data-pid="' + esc(id) + '" style="--c-rgb:' + hexToRgb(b.colorHint) + '">' + esc(b.brainName || id) + '</button>';
+    }
+    box.innerHTML = html;
+  }
+
+  function updateIntroInfo() {
+    var brain = getMyBrain();
+    var rgb = hexToRgb(brain.colorHint);
+    var myEl = $('#intro-my');
+    if (myEl) myEl.style.setProperty('--c-rgb', rgb);
+    var nameEl = $('#my-name');
+    if (nameEl) nameEl.textContent = brain.brainName || brain.pickleId || '내 지렁이';
+    var styleEl = $('#my-style');
+    if (styleEl) styleEl.textContent = styleName(brain.strategyStyle);
+    var tagEl = $('#my-tag');
+    if (tagEl) tagEl.textContent = brain.tagline || '내 전략대로 아레나를 누벼요';
+    var statsEl = $('#my-stats');
+    if (statsEl) {
+      var st = brain.stats || {};
+      var parts = [];
+      if (typeof st.overall === 'number') parts.push('<span>종합<b>' + Math.round(st.overall) + '</b></span>');
+      for (var k = 0; k < STAT_ORDER.length; k++) {
+        var key = STAT_ORDER[k];
+        if (typeof st[key] === 'number') parts.push('<span>' + STAT_LABELS[key] + '<b>' + Math.round(st[key]) + '</b></span>');
+      }
+      statsEl.innerHTML = parts.length ? parts.join('') : '<span>능력치 불러오는 중…</span>';
+    }
+    var othersEl = $('#intro-others');
+    if (othersEl) {
+      var others = getOtherBrains().slice(0, 4);
+      if (!others.length) {
+        othersEl.hidden = true;
+      } else {
+        othersEl.hidden = false;
+        var oh = '<i>관전 중</i>';
+        for (var j = 0; j < others.length; j++) {
+          var o = others[j];
+          oh += '<span class="other-chip" style="--c-rgb:' + hexToRgb(o.colorHint) + '">' + esc(o.brainName || o.pickleId) + '</span>';
+        }
+        othersEl.innerHTML = oh;
+      }
+    }
+    var label = $('#my-choice-label');
+    if (label) label.textContent = brain.brainName || '내 지렁이';
+    renderMyChooser();
+    if (introEl && !introState.done && introState.running) resizeIntro();
+  }
+
+  function bindChooser() {
+    var box = $('#my-chooser');
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.pick-chip') : null;
+      if (!btn) return;
+      var id = normPickleId(btn.getAttribute('data-pid'));
+      if (!id) return;
+      myPickleId = id;
+      saveMyPickle(id);
+      try { if (history.replaceState) history.replaceState(null, '', location.pathname); } catch (e2) {}
+      updateIntroInfo();
+      if (!introState.done) {
+        resizeIntro();
+        if (!introState.running) drawIntro(reducedMotion ? 0.9 : (performance.now() - introState.t0) / 1000);
+      }
+      showToast((btn.textContent || '').trim() + ' 지렁이로 골랐어요!');
+    });
+  }
+
   // ============================================================
   // 메인 보드 — 데이터 렌더링
   // ============================================================
@@ -931,11 +1122,15 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var panel = $('#arena-panel');
     var note = $('#embed-note');
     var sub = $('#play-sub');
-    var url = (embed && embed.url) || 'https://game.haruya.cloud/';
+    var url = (embed && embed.url) || GAME_URL;
     if (embed && embed.allowed) {
       // 게임 서버가 끼워넣기를 허용했을 때만 iframe 표시
+      // (30초 새로고침마다 다시 만들지 않고 같은 주소면 그대로 둬서 게임이 끊기지 않게 한다)
       if (slot) {
-        slot.innerHTML = '<iframe src="' + esc(url) + '" title="WORM CANDY 실시간 아레나" loading="lazy" allow="fullscreen; autoplay"></iframe>';
+        var curFrame = slot.querySelector('iframe');
+        if (!curFrame || curFrame.getAttribute('src') !== url) {
+          slot.innerHTML = '<iframe src="' + esc(url) + '" title="WORM CANDY 실시간 아레나" loading="lazy" allow="fullscreen; autoplay"></iframe>';
+        }
         slot.hidden = false;
       }
       if (panel) panel.hidden = true;
@@ -1091,6 +1286,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     renderGame(brains, data.embed || {});
     renderLeaderboard(leaders, brains);
     renderBrains(brains);
+    updateIntroInfo();
   }
 
   function refreshQuiet() {
@@ -1146,6 +1342,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     introCanvas = $('#intro-canvas');
     introCtx = introCanvas ? introCanvas.getContext('2d') : null;
     bindIntro();
+    bindChooser();
 
     var skip = $('#skip-intro');
     if (skip) {
@@ -1154,13 +1351,39 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         enterMain();
       });
     }
+    var startBtn = $('#start-btn');
+    if (startBtn) {
+      startBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        enterMain();
+      });
+    }
 
-    window.addEventListener('resize', function () {
+    // 화면 높이가 바뀌면(통화 카드 접힘·펼침, 회전 등) 인트로 캔버스를 바로 그 높이에 맞춘다
+    function onViewportChange() {
+      if (!introEl) return;
       if (!introState.done && introState.w) {
         resizeIntro();
         if (!introState.running) drawIntro(reducedMotion ? 0.9 : (performance.now() - introState.t0) / 1000);
       }
-    });
+      // iframe 높이는 CSS dvh 로 자동으로 따라가고, 구형 웹뷰에서도 높이를 한 번 더 갱신해 준다
+      var slot = $('#embed-slot');
+      if (slot && slot.querySelector('iframe')) {
+        var frame = slot.querySelector('iframe');
+        if (frame) frame.style.height = '';
+      }
+    }
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', function () { setTimeout(onViewportChange, 120); });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onViewportChange);
+    }
+    if (window.ResizeObserver && introEl) {
+      try {
+        var ro = new ResizeObserver(function () { onViewportChange(); });
+        ro.observe(introEl);
+      } catch (eRo) {}
+    }
 
     var refreshBtn = $('#refresh');
     if (refreshBtn) refreshBtn.addEventListener('click', manualRefresh);
@@ -1201,8 +1424,9 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         });
     }
 
-    // 인트로 시작
+    // 인트로 시작 (내 피클 정보부터 채우고 그린다)
     introEl.hidden = false;
+    updateIntroInfo();
     startIntro();
     // 메인은 인트로가 끝날 때까지 감춰 둔다 (리플레이 시엔 이미 보임)
     if (!introState.done) $('#main').hidden = true;
