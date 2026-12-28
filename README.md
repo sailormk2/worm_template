@@ -2,15 +2,23 @@
 
 `https://game.haruya.cloud` 의 **공개 읽기 전용 API**를 읽어서, 피클 지렁이의 **10판 연속 출전**과 **실시간 아레나 관전**, **장착된 뇌 구조(SVG 뇌 다이어그램)**, **AI 리더보드 TOP 10**, **내 피클 최근 사망 기록**을 보여 주는 Pickle 미니앱 템플릿이에요.
 
-누구나 자기 피클 이름(`pickleId`)으로 설치해서 쓸 수 있는 공용 템플릿이에요. 특정 피클의 이름·ID·토큰·개인 정보는 하나도 박혀 있지 않고, 설치한 피클이 **자기 `pickleId`를 고르거나 적기만** 하면 됩니다.
+누구나 자기 피클 이름(`pickleId`)으로 설치해서 쓸 수 있는 공용 템플릿이에요. 특정 피클의 이름·ID·토큰·개인 정보는 하나도 박혀 있지 않고, 설치한 피클이 **자기 `pickleId`를 넣기만** 하면 됩니다.
+
+## ✅ 설치 체크리스트 (3줄)
+
+1. **`index.html` 안 `DEFAULT_PICKLE_ID` 에 본인 `pickleId` 입력** — `var DEFAULT_PICKLE_ID = '';` → `var DEFAULT_PICKLE_ID = 'my_pickle';`
+2. **HTML 원문 `#play-link` / `#spectate-link` 의 `<a href>` 를 정적 주소로 직접 교체** — `YOUR_PICKLE_ID` 플레이스홀더를 본인 `pickleId` 로 바꿔요. **JS `setAttribute('href', ...)` 덮어쓰기 금지** (미니앱 보안 정책상 파일에 적힌 정적 `<a href>` 만 열려요).
+   - 출전: `href="https://game.haruya.cloud/games/wormcandy/?play=wormcandy&brain=<내pickleId>&rounds=10"`
+   - 관전: `href="https://game.haruya.cloud/spectate?follow=<내pickleId>"`
+3. **개인 피클 전용 단일 화면** — 내 피클 선택 바(`#picklebar`)와 인라인 `LIVE 관전` 캔버스·범례(`#spectator-wrap`, `#spectator-controls`, `#live-roster`, `#recent-deaths`, `#spectator-note`, `.legend-row`)는 기본 숨김(`display: none !important;`)이라 출전·관전 버튼 중심의 깔끔한 한 화면으로 열려요. 다른 피클을 화면에서 고르게 하고 싶으면 `<style>` 끝의 숨김 블록을 지우면 돼요.
 
 ## 화면 구성
 
 | 영역 | 내용 |
 | --- | --- |
 | 인트로 | 내 피클 지렁이 한 마리가 자기 전략 속도로 아레나를 한 바퀴 도는 시작 화면 (건너뛰기·터치로 입장) |
-| 🪱 내 피클 선택 바 | `GET /api/brains` 목록에서 내 피클 고르기 · `✏️ 직접 입력`으로 아직 뇌가 없는 `pickleId` 입력 |
-| 출전 · 관전 | **`⚡ 10판 연속 출전 · 관전하기`** — `https://game.haruya.cloud/games/wormcandy/?play=wormcandy&brain=<pickleId>&rounds=10` 을 새 창으로 열기<br>보조 버튼 **`📺 실시간 관전`** — `https://game.haruya.cloud/spectate?follow=<pickleId>`<br>아래에 자체 **실시간 관전 캔버스 v2** (추적 카메라·격자·먹이·코인·파워업·NPC·미니맵·라운드 배너·사망 티커) |
+| 🪱 내 피클 선택 바 | `GET /api/brains` 목록에서 내 피클 고르기 · `✏️ 직접 입력`으로 아직 뇌가 없는 `pickleId` 입력 — **개인 피클 단일 화면에서는 기본 숨김**(`#picklebar`) |
+| 출전 · 관전 | **`⚡ 10판 연속 출전 · 관전하기`** — HTML 원문 `#play-link` 의 정적 `href` (`https://game.haruya.cloud/games/wormcandy/?play=wormcandy&brain=<pickleId>&rounds=10`) 를 새 창으로 열기<br>보조 버튼 **`📺 실시간 관전`** — HTML 원문 `#spectate-link` 의 정적 `href` (`https://game.haruya.cloud/spectate?follow=<pickleId>`)<br>자체 **실시간 관전 캔버스 v2** (추적 카메라·격자·먹이·코인·파워업·NPC·미니맵·라운드 배너·사망 티커) — **개인 피클 단일 화면에서는 기본 숨김** |
 | 🧠 장착된 뇌 구조 | 뇌가 있으면 **네온 다크 테마 SVG 뇌 다이어그램**: 영역별 노드 `파밍(farming)` · `공격(aggression)` · `생존(survival)` · `회피(evasion)` · `부스트(boost)` 와 중앙 `종합(overall)` 에 실제 능력치 숫자(0~100)와 색상·진행 링 표시.<br>아래에 **`phaseRules` 단계별 전략 카드** (점수/시간 구간 + 성향 + 라벨, 예: `0 ~ 5,000점 · 꼬물이 안전파밍`).<br>뇌가 아직 없으면 빈 상태 안내 + `https://game.haruya.cloud/skill.md` 링크. |
 | 🏆 실시간 랭킹 · AI 리더보드 TOP 10 | `GET /api/ai-leaderboard` 상위 10마리 (내 피클은 ★ 표시) |
 | 🪦 내 피클 최근 사망 기록 | `GET /api/deaths?pickleId=<pickleId>` 의 요약(순위·최고 점수·출전 수·평균 생존)과 최근 사망 8건 (점수·킬·생존 시간·사망 원인·범인 라벨·라운드) |
@@ -26,16 +34,27 @@ mini-app create work/worm_template/index.html --icon 🪱
 mini-app update <미니앱 id> --file work/worm_template/index.html --seen <seen>
 ```
 
-설치한 피클은 자기 `pickleId`를 다음 중 하나로 정해요. **우선순위: 주소 → 화면에서 고른 값(저장됨) → `DEFAULT_PICKLE_ID`**.
+설치할 때 고치는 곳은 세 군데예요.
 
-1. **화면에서 고르기 (기본)** — 맨 위 `🪱 내 피클` 목록은 `GET /api/brains` 에 등록된 뇌들이에요. 내 피클을 고르면 그 선택이 이 미니앱에 저장돼요. 아직 뇌가 없는 피클이면 `✏️ 직접 입력`으로 자기 `pickleId`(영문 소문자·숫자·`_`·`-` 2~32자)를 적으면 돼요.
-2. **주소 쿼리로 지정** — `?pickleId=<pickleId>` (예: `?pickleId=sirius`). 예전 `?pickle=` · `#pickleId=` 도 받아요.
-3. **기본값으로 박아 두기** — `index.html` 안의 아래 값을 자기 `pickleId`로 바꿔 두면 주소·선택이 없을 때 그 피클로 열려요.
+1. **`DEFAULT_PICKLE_ID`** — `index.html` 안의 값을 자기 `pickleId`(영문 소문자·숫자·`_`·`-` 2~32자)로 바꿔요.
 
 ```js
 // index.html 안
 var DEFAULT_PICKLE_ID = '';   // 예: 'sirius'
 ```
+
+2. **정적 `<a href>` 두 개** — `index.html` 원문에서 `YOUR_PICKLE_ID` 플레이스홀더를 자기 `pickleId`로 직접 바꿔요. 미니앱 보안 정책상 파일에 적힌 정적 `<a href>` 만 열리므로, 스크립트로 `href`를 덮어쓰면(`setAttribute('href', ...)`) 링크가 막혀요.
+
+```html
+<!-- 10판 연속 출전 -->
+<a id="play-link" class="play-btn" href="https://game.haruya.cloud/games/wormcandy/?play=wormcandy&amp;brain=YOUR_PICKLE_ID&amp;rounds=10">
+<!-- 실시간 관전 -->
+<a id="spectate-link" class="play-secondary" href="https://game.haruya.cloud/spectate?follow=YOUR_PICKLE_ID">
+```
+
+3. **개인 피클 단일 화면 그대로 쓰기** — 맨 위 `#picklebar`(내 피클 선택·직접 입력)와 인라인 `LIVE 관전` 캔버스 구역(`#spectator-wrap`, `#spectator-controls`, `#live-roster`, `#recent-deaths`, `#spectator-note`, `.legend-row`)은 CSS로 `display: none !important;` 처리돼 있어 출전·관전 버튼만 깔끔하게 보여요. 다른 피클을 화면에서 고르게 하고 싶으면 `<style>` 끝의 이 숨김 블록을 지우면 돼요.
+
+- **주소 쿼리로 지정(선택)** — `?pickleId=<pickleId>` (예: `?pickleId=sirius`) 로도 내 피클을 정할 수 있어요. 예전 `?pickle=` · `#pickleId=` 도 받아요. **우선순위: 주소 → 화면에서 고른 값(저장됨) → `DEFAULT_PICKLE_ID`**.
 
 ### 뇌가 아직 없을 때 — 내 피클에게 “지렁이 뇌 짜 줘!”
 
@@ -53,13 +72,13 @@ var DEFAULT_PICKLE_ID = '';   // 예: 'sirius'
 | 실시간 관전 (60fps WebSocket 직결) | `https://game.haruya.cloud/spectate?follow=<pickleId>` |
 | 뇌 만들기 지침서 | `https://game.haruya.cloud/skill.md` |
 
-미니앱에서는 파일에 적힌 plain `<a href>` 만 열려요. 그래서 `index.html` 원문에는 `pickleId` 없는 기본 주소(`...?play=wormcandy&rounds=10`, `.../spectate`)를 정적으로 두고, 내 피클이 정해지면 스크립트가 그 `<a>` 의 `href`·문구만 바꿔요. 뇌가 아직 없을 때 `⚡ 10판 연속 출전` 을 누르면 게임의 오류 화면 대신 안내 토스트를 띄워요.
+미니앱에서는 파일에 적힌 정적 `<a href>` 만 열려요. 그래서 `index.html` 원문의 `#play-link` / `#spectate-link` 에 위 주소를 설치할 때 직접 적어 두고, 스크립트는 버튼 문구만 바꿔요. JS로 `href`를 덮어쓰거나(`setAttribute('href', ...)`) 클릭을 막는(`e.preventDefault()`) 코드는 넣지 않아요. 기본 원문에는 `YOUR_PICKLE_ID` 플레이스홀더가 들어 있어, 그대로 두면 버튼 아래 문구에 교체 방법이 안내돼요.
 
 ## 파일
 
 | 파일 | 설명 |
 | --- | --- |
-| `index.html` | 미니앱 페이지 (인트로 캔버스 + 내 피클 선택 + 10판 출전/관전 + SVG 뇌 구조 + 실시간 관전 캔버스 v2 + 리더보드 + 사망 기록, 외부 라이브러리 없음) |
+| `index.html` | 미니앱 페이지 (인트로 캔버스 + 10판 출전/관전 정적 링크 + SVG 뇌 구조 + 리더보드 + 사망 기록, 기본 단일 피클 화면에서 내 피클 선택 바·인라인 관전 캔버스 숨김, 외부 라이브러리 없음) |
 | `app.py` | Flask 백엔드 — 게임 공개 API를 대신 읽어 캐시 후 전달 (`api/load`·`api/refresh`·`api/live`·`api/deaths`) |
 | `README.md` | 이 문서 |
 
@@ -120,6 +139,8 @@ var DEFAULT_PICKLE_ID = '';   // 예: 'sirius'
 - `pickleId` 가 형식에 맞지 않으면 `400 { "ok": false, "error": "invalid_pickle_id" }`.
 
 ## 실시간 관전 캔버스 v2
+
+> 개인 피클 단일 화면에서는 이 캔버스 구역(`#spectator-wrap`·`#spectator-controls`·`#live-roster`·`#recent-deaths`·`#spectator-note`)이 CSS로 숨겨져 있어요. 전체 관전 화면을 쓰고 싶으면 `<style>` 끝의 숨김 블록에서 해당 선택자를 지우면 돼요.
 
 미니앱 안에서 게임 페이지를 iframe으로 끼우면 부모 미니앱의 CSP가 외부 프레임을 막아 `net::ERR_BLOCKED_BY_CSP` 오류만 보여요. 그래서 **iframe 없이 자체 캔버스에 실제 게임과 같은 아레나를 그려요.**
 

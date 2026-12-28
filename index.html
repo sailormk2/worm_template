@@ -470,6 +470,16 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   .intro{transition:opacity .2s linear;transform:none}
   .intro.out{transform:none}
 }
+/* 개인 피클 고정 모드: 선택 바 및 인라인 LIVE 관전 캔버스 숨김 + 헤더 줄바꿈/여백 보정 */
+#picklebar,
+#spectator-wrap,
+#spectator-controls,
+#live-roster,
+#recent-deaths,
+#spectator-note,
+.legend-row { display: none !important; }
+.wrap { padding-left: 16px; padding-right: 16px; }
+.card-head h2 { word-break: keep-all; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -532,7 +542,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   <!-- 게임 / 관전 -->
   <section class="card game-card" aria-label="10판 연속 출전과 실시간 아레나 관전">
     <div class="card-head">
-      <h2>🪱 아레나 출전 · 실시간 관전</h2>
+      <h2>🪱 아레나 출전</h2>
       <span class="count-chip" id="my-now-chip">내 피클 —</span>
     </div>
     <div class="legend-row">
@@ -542,15 +552,15 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       <span class="legend-sep">내 피클은 ★ · 지렁이를 누르면 추적!</span>
     </div>
 
-    <!-- 미니앱에서는 파일에 적힌 plain <a href>만 열려요(스크립트로 만든 링크 X)
-         → HTML 원문에는 pickleId 없는 기본 주소를 두고, 내 피클이 정해지면 스크립트가 href만 바꿔요.
-         · 10판 연속 출전: /games/wormcandy/?play=wormcandy&brain=<pickleId>&rounds=10
-         · 실시간 관전:     /spectate?follow=<pickleId> -->
-    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/games/wormcandy/?play=wormcandy&rounds=10">
+    <!-- 미니앱 보안 정책: 파일에 적힌 정적 <a href> 만 열려요 (JS 로 href 를 setAttribute 덮어쓰면 링크가 막혀요).
+         → 설치할 때 아래 두 href 의 YOUR_PICKLE_ID 를 내 pickleId 로 직접 바꿔 주세요.
+         · 10판 연속 출전: https://game.haruya.cloud/games/wormcandy/?play=wormcandy&brain=<YOUR_PICKLE_ID>&rounds=10
+         · 실시간 관전:     https://game.haruya.cloud/spectate?follow=<YOUR_PICKLE_ID> -->
+    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/games/wormcandy/?play=wormcandy&amp;brain=YOUR_PICKLE_ID&amp;rounds=10">
       <span class="play-main">⚡ 10판 연속 출전 · 관전하기</span>
-      <span class="play-sub" id="play-sub">내 피클을 고르면 바로 출전 링크가 연결돼요</span>
+      <span class="play-sub" id="play-sub">설치할 때 이 링크의 YOUR_PICKLE_ID 를 내 pickleId 로 바꿔 주세요</span>
     </a>
-    <a id="spectate-link" class="play-secondary" href="https://game.haruya.cloud/spectate">
+    <a id="spectate-link" class="play-secondary" href="https://game.haruya.cloud/spectate?follow=YOUR_PICKLE_ID">
       <span id="spectate-label">📺 실시간 관전 열기</span>
     </a>
 
@@ -742,16 +752,13 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   //    (주소 ?pickleId= · 화면의 '내 피클' 선택 · 아래 DEFAULT_PICKLE_ID) 그 피클 지렁이를 크게 보여 줍니다.
   //  · 나머지 피클은 작은 관전 칩으로만 표시합니다.
   // ============================================================
-  // 게임 직접 경로 — 10판 연속 출전(brain=<pickleId>) · 실시간 관전(follow=<pickleId>)
-  var PLAY_URL_BASE = 'https://game.haruya.cloud/games/wormcandy/?play=wormcandy&brain=';
-  var PLAY_URL_TAIL = '&rounds=10';
-  var PLAY_URL_PLAIN = 'https://game.haruya.cloud/games/wormcandy/?play=wormcandy&rounds=10';
-  var SPECTATE_URL_BASE = 'https://game.haruya.cloud/spectate?follow=';
-  var SPECTATE_URL_PLAIN = 'https://game.haruya.cloud/spectate';
+  // 게임 직접 경로 — 10판 연속 출전(brain=<pickleId>) · 실시간 관전(follow=<pickleId>) 은
+  // HTML 원문 #play-link · #spectate-link 의 정적 <a href> 에 직접 적어요.
+  // (미니앱 보안 정책: JS 로 href 를 덮어쓰면 링크가 열리지 않아요)
   var SKILL_URL = 'https://game.haruya.cloud/skill.md';
 
-  // ▼▼▼ 설치한 피클이 자기 ID 를 기본값으로 박아 두고 싶으면 여기에 적으세요 (예: 'sirius') ▼▼▼
-  // 비워 두면 주소의 ?pickleId=<id> 또는 화면의 '내 피클' 선택으로 정해져요.
+  // ▼▼▼ 설치한 피클은 자기 pickleId 를 여기에 적으세요 (예: 'sirius') ▼▼▼
+  // 비워 두면 주소의 ?pickleId=<id> 로 정해져요. (화면 선택 바는 기본 숨김)
   var DEFAULT_PICKLE_ID = '';
   // ▲▲▲
 
@@ -790,29 +797,20 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   // 내 피클 우선순위: 주소(?pickleId=) → 화면에서 고른 값(저장됨) → DEFAULT_PICKLE_ID
   var myPickleId = readUrlPickleId() || readStoredPickleId() || validPickleId(DEFAULT_PICKLE_ID);
 
-  function playUrlFor(pickleId) {
-    var pid = validPickleId(pickleId);
-    return pid ? (PLAY_URL_BASE + encodeURIComponent(pid) + PLAY_URL_TAIL) : PLAY_URL_PLAIN;
-  }
-  function spectateUrlFor(pickleId) {
-    var pid = validPickleId(pickleId);
-    return pid ? (SPECTATE_URL_BASE + encodeURIComponent(pid)) : SPECTATE_URL_PLAIN;
-  }
-  // '⚡ 10판 연속 출전 · 관전하기' 와 '실시간 관전' 링크의 href·문구를 내 피클에 맞춘다.
-  // (미니앱에서는 파일에 적힌 plain <a href> 만 열리므로 HTML 원문에는 pickleId 없는 기본 주소를 두고,
-  //  스크립트는 그 <a> 의 href·문구만 바꿔요)
+  // '⚡ 10판 연속 출전 · 관전하기' 와 '실시간 관전' 버튼의 문구만 내 피클에 맞춘다.
+  // (미니앱 보안 정책: 파일에 적힌 정적 <a href> 만 열려요 → JS 로 href 를 덮어쓰지 않아요.
+  //  출전·관전 주소는 index.html 원문의 #play-link · #spectate-link href 를 직접 고쳐요)
   function syncPlayLink() {
     var a = $('#play-link');
-    if (a) a.setAttribute('href', playUrlFor(myPickleId));
-    var b = $('#spectate-link');
-    if (b) b.setAttribute('href', spectateUrlFor(myPickleId));
+    var linkIsPlaceholder = !!(a && String(a.getAttribute('href') || '').indexOf('YOUR_PICKLE_ID') >= 0);
     var equipped = !!getEquippedBrain();
     var brain = getMyBrain();
     var pid = myPickleId;
     var nm = equipped ? (brain.brainName || pid) : (pid || '내 피클');
     var sub = $('#play-sub');
     if (sub) {
-      if (!pid) sub.textContent = '내 피클을 고르면 바로 출전 링크가 연결돼요';
+      if (linkIsPlaceholder) sub.textContent = '설치할 때 HTML 원문 href 의 YOUR_PICKLE_ID 를 내 pickleId 로 바꿔 주세요';
+      else if (!pid) sub.textContent = 'index.html 의 DEFAULT_PICKLE_ID 를 내 pickleId 로 설정해 주세요';
       else if (!equipped) sub.textContent = pid + ' 뇌가 아직 없어요 — 내 피클에게 “지렁이 뇌 짜 줘!” 라고 말해 보세요';
       else sub.textContent = nm + ' 뇌로 10판 연속 출전하고 60fps 관전까지';
     }
@@ -3714,16 +3712,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     introCtx = introCanvas ? introCanvas.getContext('2d') : null;
     bindIntro();
 
-    // 뇌가 아직 없으면 출전 버튼을 눌러도 게임이 '뇌를 찾을 수 없어요' 를 띄우니, 여기서 먼저 안내해요.
-    var playLink = $('#play-link');
-    if (playLink) {
-      playLink.addEventListener('click', function (e) {
-        if (!getEquippedBrain()) {
-          e.preventDefault();
-          showToast(myPickleId ? '아직 뇌가 없어요 — 내 피클에게 “지렁이 뇌 짜 줘!” 라고 말해 보세요' : '먼저 내 피클을 골라 주세요');
-        }
-      });
-    }
+    // 출전 버튼(#play-link)은 정적 <a href> 그대로 동작해야 해요 — 클릭 차단(preventDefault)을 걸지 않아요.
+    // 주소는 HTML 원문의 href 를 설치할 때 직접 고쳐요.
 
     var skip = $('#skip-intro');
     if (skip) {
