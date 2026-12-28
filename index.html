@@ -189,7 +189,8 @@ canvas{display:block}
 .recent-deaths-head{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:3px}
 .recent-deaths-head span{font-size:10px;font-weight:600;color:var(--faint)}
 .recent-deaths ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.recent-deaths li{font-size:10.5px;line-height:1.45;color:var(--dim);display:flex;flex-wrap:wrap;gap:1px 5px;align-items:baseline}
+.recent-deaths li{font-size:10.5px;line-height:1.45;color:var(--dim);display:flex;flex-wrap:wrap;gap:1px 5px;align-items:baseline;
+  word-break:keep-all;overflow-wrap:break-word}
 .recent-deaths li b{color:#fff;font-weight:800}
 .recent-deaths li .rd-cause{color:#ffd9ee}
 .recent-deaths li .rd-killer{color:#9fe9ff}
@@ -201,6 +202,7 @@ canvas{display:block}
 .death-ticker{position:absolute;left:8px;bottom:8px;z-index:2;pointer-events:none;
   max-width:calc(100% - 104px);padding:5px 9px;border-radius:12px;
   font-size:10.5px;font-weight:800;line-height:1.35;color:#fff;
+  word-break:keep-all;overflow-wrap:break-word;
   background:rgba(8,7,26,.84);border:1px solid rgba(255,90,140,.45);
   box-shadow:0 4px 14px rgba(0,0,0,.35);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -242,7 +244,8 @@ canvas{display:block}
 @keyframes shine{0%,55%{left:-60%}100%{left:130%}}
 .play-main{font-family:'Jua',sans-serif;font-size:19px;letter-spacing:.2px;text-shadow:0 1px 0 rgba(0,0,0,.25)}
 .play-sub{font-size:11.5px;font-weight:700;opacity:.92}
-.spectator-note{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--dim);text-align:center;min-height:1.5em}
+.spectator-note{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--dim);text-align:center;min-height:1.5em;
+  word-break:keep-all;overflow-wrap:break-word}
 
 /* 리더보드 */
 .leader-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -317,17 +320,6 @@ canvas{display:block}
 .phase-chip{padding:3px 8px;border-radius:999px;color:#e6e1ff;background:rgba(255,255,255,.06);
   border:1px solid rgba(255,255,255,.09);white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .phase-arrow{color:rgba(var(--c-rgb),.85);font-weight:800}
-
-/* 내 지렁이 선택 */
-.my-chooser{display:flex;flex-wrap:wrap;gap:7px}
-.pick-chip{display:inline-flex;align-items:center;gap:5px;min-height:42px;padding:0 13px;border-radius:999px;
-  font-size:13px;font-weight:800;color:#fff;background:rgba(var(--c-rgb),.10);
-  border:1.5px solid rgba(var(--c-rgb),.45);transition:transform .15s,background .2s}
-.pick-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:rgb(var(--c-rgb));box-shadow:0 0 6px rgb(var(--c-rgb))}
-.pick-chip:active{transform:scale(.96)}
-.pick-chip.active{background:rgba(var(--c-rgb),.30);border-color:rgb(var(--c-rgb));box-shadow:0 0 14px rgba(var(--c-rgb),.35)}
-.pick-chip.active::after{content:'✓';font-size:12px}
-.my-chooser-note{margin-top:8px}
 
 /* 외부 피클 안내 */
 .guide-card{padding:4px 16px}
@@ -427,16 +419,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     게임 서버의 공개 데이터를 불러오지 못했어요. 잠시 뒤 <b>새로고침</b>을 눌러 주세요.
   </div>
 
-  <!-- 내 지렁이 선택 -->
-  <section class="card my-card" aria-label="내 지렁이">
-    <div class="card-head">
-      <h2>🧠 내 지렁이</h2>
-      <span class="count-chip" id="my-choice-label">마음</span>
-    </div>
-    <div id="my-chooser" class="my-chooser"></div>
-    <p class="spectator-note my-chooser-note">내 피클을 누르면 시작 화면과 관전 정보가 그 피클 기준으로 바뀌어요.</p>
-  </section>
-
   <!-- 게임 / 관전 -->
   <section class="card game-card" aria-label="실시간 아레나 관전">
     <div class="legend-row">
@@ -494,15 +476,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     </div>
   </section>
 
-  <!-- 피클 지렁이 뇌 -->
-  <section class="card brains-card" aria-label="피클 지렁이 뇌 목록">
-    <div class="card-head">
-      <h2>🧠 피클 지렁이 뇌</h2>
-      <span class="count-chip" id="brain-count">…</span>
-    </div>
-    <div id="brains" class="brain-grid"></div>
-  </section>
-
   <!-- 외부 피클 참전 안내 -->
   <section class="card guide-card" aria-label="외부 피클 참전 안내">
     <details id="guide">
@@ -543,7 +516,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }'</pre>
             </div>
           </li>
-          <li><b>확인하기</b> — 등록되면 위 <b>피클 지렁이 뇌</b>와 <b>AI 리더보드</b>에 자동으로 나타나요. 경기 결과 기록도 같은 토큰으로 <code>POST /api/ai-match/result</code> 에 보내요.</li>
+          <li><b>확인하기</b> — 등록되면 <b>AI 리더보드</b>에 자동으로 나타나요. 경기 결과 기록도 같은 토큰으로 <code>POST /api/ai-match/result</code> 에 보내요.</li>
         </ol>
         <div class="guide-warn">
           🔒 이 미니앱은 <b>읽기 전용 공개 관전 보드</b>예요. 뇌 제출 버튼은 일부러 넣지 않았어요 — 뇌는 자기 피클이 자기 코드·서버에서 보내고, 여기서는 읽기만 해요. 읽어 오는 건 공개 랭킹·능력치·스키마뿐이에요.
@@ -621,8 +594,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 
   // ============================================================
   // 인트로 캔버스 — "내 피클" 지렁이 한 마리
-  //  · 미니앱을 띄운 사람의 피클(기본 마음, 바꿀 수 있음) 한 마리만 크게 보여 줍니다.
-  //  · 나머지 피클은 작은 관전 칩으로만 표시합니다.
+  //  · 미니앱 주인의 피클(MY_PICKLE_ID, 설치 주소의 ?pickle= 로 지정 가능) 한 마리만 크게 보여 줍니다.
+  //  · 나머지 피클은 작은 관전 칩으로만 표시합니다. (내 피클 선택 UI 없음 — 고정)
   // ============================================================
   var GAME_URL = 'https://game.haruya.cloud/games/wormcandy/index.html';
   var PICKLE_PRESETS = {
@@ -631,8 +604,9 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     memory: { pickleId: 'memory', brainName: '기억', colorHint: '#38bdf8', strategyStyle: 'survival', tagline: '벽과 몸통을 멀리 두고 안전하게 자라요' },
     sarang: { pickleId: 'sarang', brainName: '사랑', colorHint: '#a855f7', strategyStyle: 'farming',  tagline: '디저트를 폭풍 흡입하고 시원하게 달려요' }
   };
-  var MY_PICKLE_KEY = 'worm-arena-my-pickle';
-  var DEFAULT_MY_PICKLE = 'maeum';
+  // 미니앱 주인의 피클 — 화면에서 바꾸는 선택지는 두지 않는다.
+  // 설치 주소의 ?pickle=(또는 #pickle=) 로 미리 지정할 수 있고, 없으면 이 값으로 고정된다.
+  var MY_PICKLE_ID = 'maeum';
 
   function normPickleId(v) { return String(v || '').trim().toLowerCase().replace(/^@+/, ''); }
 
@@ -646,13 +620,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       }
       var fromUrl = normPickleId(decodeURIComponent(q || ''));
       if (fromUrl) return fromUrl;
-      var saved = normPickleId(window.localStorage ? window.localStorage.getItem(MY_PICKLE_KEY) : '');
-      if (saved) return saved;
     } catch (e) {}
-    return DEFAULT_MY_PICKLE;
-  }
-  function saveMyPickle(id) {
-    try { if (window.localStorage) window.localStorage.setItem(MY_PICKLE_KEY, id); } catch (e) {}
+    return MY_PICKLE_ID;
   }
   var myPickleId = readMyPickleId();
 
@@ -678,9 +647,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       if (normPickleId(list[i].pickleId) === myPickleId) { found = list[i]; break; }
     }
     if (!found && PICKLE_PRESETS[myPickleId]) found = PICKLE_PRESETS[myPickleId];
-    if (!found && list.length) found = list[0];
-    if (!found) found = PICKLE_PRESETS[DEFAULT_MY_PICKLE];
-    return found || PICKLE_PRESETS.maeum;
+    if (!found) found = PICKLE_PRESETS[MY_PICKLE_ID] || PICKLE_PRESETS.maeum;
+    return found;
   }
   function getOtherBrains() {
     var list = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
@@ -690,11 +658,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       if (normPickleId(list[i].pickleId) !== myPickleId) out.push(list[i]);
     }
     return out;
-  }
-  function allChooserBrains() {
-    var list = (DATA && Array.isArray(DATA.brains) && DATA.brains.length) ? DATA.brains : [];
-    if (list.length) return list;
-    return [PICKLE_PRESETS.maeum, PICKLE_PRESETS.cheese, PICKLE_PRESETS.memory, PICKLE_PRESETS.sarang];
   }
 
   var CANDY_ICONS = ['🍩', '🍭', '🧁', '🍬', '🍰', '🍪', '🍒', '✨', '⭐'];
@@ -1065,21 +1028,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     });
   }
 
-  // 내 피클 정보를 인트로 카드와 메인 "내 지렁이" 선택 줄에 반영
-  function renderMyChooser() {
-    var box = $('#my-chooser');
-    if (!box) return;
-    var list = allChooserBrains();
-    var html = '';
-    for (var i = 0; i < list.length; i++) {
-      var b = list[i];
-      var id = normPickleId(b.pickleId);
-      if (!id) continue;
-      html += '<button type="button" class="pick-chip' + (id === myPickleId ? ' active' : '') + '" data-pid="' + esc(id) + '" style="--c-rgb:' + hexToRgb(b.colorHint) + '">' + esc(b.brainName || id) + '</button>';
-    }
-    box.innerHTML = html;
-  }
-
+  // 내 피클 정보를 인트로 카드에 반영
   function updateIntroInfo() {
     var brain = getMyBrain();
     var rgb = hexToRgb(brain.colorHint);
@@ -1117,33 +1066,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         othersEl.innerHTML = oh;
       }
     }
-    var label = $('#my-choice-label');
-    if (label) label.textContent = brain.brainName || '내 지렁이';
-    renderMyChooser();
     if (introEl && !introState.done && introState.running) resizeIntro();
-  }
-
-  function bindChooser() {
-    var box = $('#my-chooser');
-    if (!box) return;
-    box.addEventListener('click', function (e) {
-      var btn = e.target && e.target.closest ? e.target.closest('.pick-chip') : null;
-      if (!btn) return;
-      var id = normPickleId(btn.getAttribute('data-pid'));
-      if (!id) return;
-      myPickleId = id;
-      saveMyPickle(id);
-      try { if (history.replaceState) history.replaceState(null, '', location.pathname); } catch (e2) {}
-      updateIntroInfo();
-      renderLiveRoster();
-      updateCamChips();
-      updateLiveStatus();
-      if (!introState.done) {
-        resizeIntro();
-        if (!introState.running) drawIntro(reducedMotion ? 0.9 : (performance.now() - introState.t0) / 1000);
-      }
-      showToast((btn.textContent || '').trim() + ' 지렁이로 골랐어요!');
-    });
   }
 
   // ============================================================
@@ -1176,11 +1099,15 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   //  · mode === 'ws'    : 먹이 없는 기존 WebSocket 접속자 관전과 호환(전체 보기 기본)
   //  · 외부 라이브러리 없음 · 요청은 api/load · api/refresh · api/live 뿐
   // ============================================================
-  var LIVE_POLL_MS = 200;
+  var LIVE_POLL_MS = 200;             // 목표 폴링 간격(응답이 느리면 그보다 늦어짐)
+  var LIVE_FETCH_TIMEOUT_MS = 3500;   // 요청 하나가 멈춰도 폴링이 영영 멈추지 않게
   var LIVE_ROSTER_MS = 1000;
   var LIVE_DEATHS_MS = 1500;
-  var LIVE_INTERP_DELAY_MS = 80;   // 보간 기준 지연 — 부드러운 움직임
-  var LIVE_EXTRAP_MAX_MS = 120;    // 스냅샷 사이 최대 외삽(지연감 제거)
+  var LIVE_INTERP_DELAY_MIN_MS = 160; // 적응형 보간 지연 = clamp(수신 간격 EMA × 1.1, 160, 1400)
+  var LIVE_INTERP_DELAY_MAX_MS = 1400;
+  var LIVE_INTERP_DELAY_FACTOR = 1.1;
+  var LIVE_EXTRAP_MAX_MS = 900;       // 스냅샷이 늦을 때 감쇠 외삽 한도(속도 × 약 0.9초)
+  var LIVE_EXTRAP_TAU_MS = 900;       // 감쇠 시상수 — t=0 에서 직전 속도를 그대로 이어 받는다
   var DEFAULT_ARENA = { width: 10400, height: 10400, shape: 'circle', radius: 5100, centerX: 5200, centerY: 5200 };
   var HUMAN_COLOR = '#e9e5ff';
   var AI_FALLBACK_COLOR = '#22e6ff';
@@ -1225,6 +1152,11 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     lastRosterAt: 0,
     lastDeathAt: 0,
     lastOkAt: 0,
+    lastApplyAt: 0,
+    recvEma: 0,
+    interpDelayTarget: LIVE_INTERP_DELAY_MIN_MS,
+    interpDelay: LIVE_INTERP_DELAY_MIN_MS,
+    pollErrors: 0,
     raf: 0,
     canvas: null,
     ctx: null,
@@ -1375,6 +1307,19 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     LIVE.everOk = true;
     LIVE.error = '';
     LIVE.lastOkAt = Date.now();
+    // 적응형 보간 지연: 실제 수신 간격(EMA)을 추적해 느린 폴링(0.5~1초)에서도 화면이 멈추지 않게 한다
+    if (LIVE.lastApplyAt > 0) {
+      var gap = nowPerf - LIVE.lastApplyAt;
+      if (gap >= 10 && gap <= 6000) {
+        LIVE.recvEma = LIVE.recvEma > 0 ? (LIVE.recvEma * 0.65 + gap * 0.35) : gap;
+        LIVE.interpDelayTarget = clampNum(LIVE.recvEma * LIVE_INTERP_DELAY_FACTOR, LIVE_INTERP_DELAY_MIN_MS, LIVE_INTERP_DELAY_MAX_MS);
+        // 지연이 커질 때는 바로 반영하고(최신 스냅샷 이전 구간을 버퍼로 사용), 줄어들 때는 drawLiveFrame 이 천천히 줄인다
+        if (LIVE.interpDelay < LIVE.interpDelayTarget) LIVE.interpDelay = LIVE.interpDelayTarget;
+      }
+    } else {
+      LIVE.interpDelay = LIVE.interpDelayTarget;
+    }
+    LIVE.lastApplyAt = nowPerf;
     if (typeof d.ts === 'number' && d.ts > 0) LIVE.clockOffset = d.ts - Date.now();
     var modeIn = d.mode;
     if (modeIn !== 'arena' && modeIn !== 'ws') {
@@ -1408,11 +1353,13 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       var rec = LIVE.byId[p.id];
       if (!rec) {
         rec = LIVE.byId[p.id] = {
-          prev: p, cur: p,
-          recvAt: nowPerf, prevRecvAt: nowPerf,
+          older: null, prev: null, cur: p,
+          recvAt: nowPerf, prevRecvAt: 0, olderRecvAt: 0,
           aliveSince: Date.now(), dead: !!p.dead, missingAt: 0
         };
       } else {
+        rec.older = rec.prev;
+        rec.olderRecvAt = rec.prevRecvAt;
         rec.prev = rec.cur;
         rec.prevRecvAt = rec.recvAt;
         rec.cur = p;
@@ -1502,41 +1449,91 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   // -------------------- 보간·외삽 --------------------
+  // 최근 수신 간격(EMA)으로 지연을 정하고, older → prev → cur 세 스냅샷 사이를
+  // 렌더 시각(now - delay)으로 보간한다. 스냅샷이 늦으면 직전 속도 기반 감쇠 외삽으로 이어 간다.
+  function segsOf(p) {
+    if (p && p.segments && p.segments.length) return p.segments;
+    if (!p) return [{ x: 0, y: 0 }];
+    return [{ x: Number(p.x) || 0, y: Number(p.y) || 0 }];
+  }
+
+  function lerpAngle(a, b, t) {
+    var d = b - a;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    return a + d * t;
+  }
+
+  function sampleBetween(A, B, t) {
+    var n = B.length;
+    var m = A ? Math.min(A.length, n) : 0;
+    var out = new Array(n);
+    for (var i = 0; i < n; i++) {
+      var b = B[i] || B[n - 1];
+      if (!b) { out[i] = { x: 0, y: 0 }; continue; }
+      var a = i < m ? A[i] : null;
+      out[i] = a ? { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) } : { x: b.x, y: b.y };
+    }
+    return out;
+  }
+
+  function sampleExtrap(B, A, effMs, span) {
+    var n = B.length;
+    var m = A ? Math.min(A.length, n) : 0;
+    var k = span > 0 ? effMs / span : 0;
+    var out = new Array(n);
+    for (var i = 0; i < n; i++) {
+      var b = B[i] || B[n - 1];
+      if (!b) { out[i] = { x: 0, y: 0 }; continue; }
+      var a = i < m ? A[i] : null;
+      out[i] = a ? { x: b.x + (b.x - a.x) * k, y: b.y + (b.y - a.y) * k } : { x: b.x, y: b.y };
+    }
+    return out;
+  }
+
   function sampleRec(rec, nowPerf) {
     var cur = rec.cur;
-    var B = (cur.segments && cur.segments.length) ? cur.segments : [{ x: Number(cur.x) || 0, y: Number(cur.y) || 0 }];
-    var prev = rec.prev;
-    var out = [];
-    if (!prev || prev === cur || !prev.segments || !prev.segments.length) {
-      for (var i0 = 0; i0 < B.length; i0++) out.push({ x: Number(B[i0].x) || 0, y: Number(B[i0].y) || 0 });
-      return { x: out[0].x, y: out[0].y, segs: out, angle: Number(cur.angle) || 0 };
-    }
-    var A = prev.segments;
-    var span = Math.max(40, rec.recvAt - rec.prevRecvAt);
-    var renderAt = nowPerf - LIVE_INTERP_DELAY_MS;
-    var u = (renderAt - rec.prevRecvAt) / span;
-    var n = B.length, m = Math.min(A.length, B.length);
-    var i, b, a;
-    if (u <= 1) {
-      var t = clampNum(u, 0, 1);
-      for (i = 0; i < n; i++) {
-        b = B[i] || B[n - 1];
-        if (!b) continue;
-        a = i < m ? A[i] : null;
-        out.push(a ? { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) } : { x: b.x, y: b.y });
+    var B = segsOf(cur);
+    var delay = clampNum(LIVE.interpDelay || LIVE_INTERP_DELAY_MIN_MS, LIVE_INTERP_DELAY_MIN_MS, LIVE_INTERP_DELAY_MAX_MS);
+    var renderAt = nowPerf - delay;
+    var prev = rec.prev, older = rec.older;
+    var tCur = rec.recvAt, tPrev = rec.prevRecvAt, tOlder = rec.olderRecvAt;
+    var segs = null;
+    var angle = Number(cur.angle) || 0;
+    if (prev && tCur > tPrev) {
+      var A = segsOf(prev);
+      var prevAngle = Number(prev.angle) || 0;
+      var curAngle = Number(cur.angle) || 0;
+      if (renderAt >= tCur) {
+        // 스냅샷이 늦게 도착: 처음 속도는 그대로 이어 받고(1-e^-t/τ) 점점 느려지며 최대 0.9초어치까지 나아간다
+        var lateMs = renderAt - tCur;
+        var effMs = LIVE_EXTRAP_MAX_MS * (1 - Math.exp(-Math.max(0, lateMs) / LIVE_EXTRAP_TAU_MS));
+        var span = Math.max(40, tCur - tPrev);
+        segs = sampleExtrap(B, A, effMs, span);
+        var da = curAngle - prevAngle;
+        while (da > Math.PI) da -= TAU;
+        while (da < -Math.PI) da += TAU;
+        angle = curAngle + (da / span) * effMs;
+      } else if (renderAt >= tPrev) {
+        var t1 = clampNum((renderAt - tPrev) / (tCur - tPrev), 0, 1);
+        segs = sampleBetween(A, B, t1);
+        angle = lerpAngle(prevAngle, curAngle, t1);
+      } else if (older && tPrev > tOlder && renderAt >= tOlder) {
+        var t2 = clampNum((renderAt - tOlder) / (tPrev - tOlder), 0, 1);
+        segs = sampleBetween(segsOf(older), A, t2);
+        angle = lerpAngle(Number(older.angle) || 0, prevAngle, t2);
+      } else if (older) {
+        segs = sampleBetween(null, segsOf(older), 0);
+        angle = Number(older.angle) || 0;
+      } else {
+        segs = sampleBetween(null, A, 0);
+        angle = prevAngle;
       }
     } else {
-      var extra = clampNum((renderAt - rec.recvAt) / span, 0, LIVE_EXTRAP_MAX_MS / span);
-      for (i = 0; i < n; i++) {
-        b = B[i] || B[n - 1];
-        if (!b) continue;
-        a = i < m ? A[i] : null;
-        if (a) out.push({ x: b.x + (b.x - a.x) * extra, y: b.y + (b.y - a.y) * extra });
-        else out.push({ x: b.x, y: b.y });
-      }
+      segs = sampleBetween(null, B, 0);
     }
-    if (!out.length) out.push({ x: Number(cur.x) || 0, y: Number(cur.y) || 0 });
-    return { x: out[0].x, y: out[0].y, segs: out, angle: Number(cur.angle) || 0 };
+    if (!segs || !segs.length) segs = [{ x: Number(cur.x) || 0, y: Number(cur.y) || 0 }];
+    return { x: segs[0].x, y: segs[0].y, segs: segs, angle: angle };
   }
 
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -1885,8 +1882,15 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var c = LIVE.ctx;
     var w = LIVE.w, h = LIVE.h;
     if (!c || !w || !h) return;
-    var dt = LIVE._lastFrame ? Math.max(0.001, Math.min(0.05, (nowPerf - LIVE._lastFrame) / 1000)) : 0.016;
+    var dt = LIVE._lastFrame ? Math.max(0.001, Math.min(0.1, (nowPerf - LIVE._lastFrame) / 1000)) : 0.016;
     LIVE._lastFrame = nowPerf;
+    // 보간 지연이 줄어들 때(수신이 빨라질 때)는 화면이 앞으로 튀지 않게 천천히 줄인다
+    if (LIVE.interpDelay > LIVE.interpDelayTarget) {
+      LIVE.interpDelay += (LIVE.interpDelayTarget - LIVE.interpDelay) * (1 - Math.exp(-dt * 1.2));
+      if (LIVE.interpDelay < LIVE.interpDelayTarget) LIVE.interpDelay = LIVE.interpDelayTarget;
+    } else if (LIVE.interpDelay < LIVE.interpDelayTarget) {
+      LIVE.interpDelay = LIVE.interpDelayTarget;
+    }
     var arena = LIVE.arena || DEFAULT_ARENA;
     var cx = arena.centerX, cy = arena.centerY, R = arena.radius;
     var arenaZoom = (Math.min(w, h) / (R * 2)) * 0.94;
@@ -1913,8 +1917,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     if (!cam.init) {
       cam.x = tx; cam.y = ty; cam.zoom = tz; cam.init = true;
     } else {
-      var kPos = 1 - Math.exp(-dt * 6.5);
-      var kZoom = 1 - Math.exp(-dt * 3.8);
+      var kPos = 1 - Math.exp(-dt * 8.0);   // 프레임 독립 감쇠 — fps 와 상관없이 같은 부드러움
+      var kZoom = 1 - Math.exp(-dt * 4.0);
       cam.x += (tx - cam.x) * kPos;
       cam.y += (ty - cam.y) * kPos;
       cam.zoom += (tz - cam.zoom) * kZoom;
@@ -2338,7 +2342,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         var hh = String(dt.getHours()).padStart(2, '0');
         var mm = String(dt.getMinutes()).padStart(2, '0');
         var ss = String(dt.getSeconds()).padStart(2, '0');
-        var base = '실시간 관전 · 0.2초마다 갱신 (' + hh + ':' + mm + ':' + ss + ')';
+        var secTxt = LIVE.recvEma > 0 ? (LIVE.recvEma / 1000).toFixed(1) + '초' : '0.2초';
+        var base = '실시간 관전 · ' + secTxt + '마다 갱신 (' + hh + ':' + mm + ':' + ss + ')';
         if (LIVE.round) base = 'ROUND #' + (LIVE.round.id || 0) + ' · ' + base;
         var mineP = null;
         for (var id in LIVE.byId) {
@@ -2466,32 +2471,41 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   function pollLive() {
     if (!LIVE.running) return;
     if (document.hidden) { scheduleLivePoll(1000); return; }
-    if (LIVE.inFlight) return;
+    if (LIVE.inFlight) { scheduleLivePoll(LIVE_POLL_MS); return; }
     LIVE.inFlight = true;
     var started = Date.now();
-    fetch('api/live', { cache: 'no-store' })
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var abortTimer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, LIVE_FETCH_TIMEOUT_MS) : 0;
+    var opts = { cache: 'no-store' };
+    if (ctrl) opts.signal = ctrl.signal;
+    fetch('api/live', opts)
       .then(function (res) {
         if (!res.ok) throw new Error('http ' + res.status);
         return res.json();
       })
       .then(function (d) {
         if (d && d.ok !== false) {
+          LIVE.pollErrors = 0;
           applyLive(d);
         } else {
           LIVE.ok = false;
           LIVE.error = (d && d.error) || '실시간 연결이 끊겼어요';
+          LIVE.pollErrors++;
           updateLiveStatus();
         }
       })
       .catch(function () {
         LIVE.ok = false;
         LIVE.error = '실시간 연결이 끊겼어요';
+        LIVE.pollErrors++;
         updateLiveStatus();
       })
       .then(function () {
+        if (abortTimer) clearTimeout(abortTimer);
         LIVE.inFlight = false;
         var elapsed = Date.now() - started;
-        scheduleLivePoll(Math.max(40, LIVE_POLL_MS - elapsed));
+        var base = LIVE.pollErrors ? Math.min(2000, LIVE_POLL_MS * Math.pow(2, Math.min(3, LIVE.pollErrors - 1))) : LIVE_POLL_MS;
+        scheduleLivePoll(Math.max(40, base - elapsed));
       });
   }
 
@@ -2514,6 +2528,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     cancelAnimationFrame(LIVE.raf);
   }
 
+  var LEADERBOARD_MAX = 10;   // 리더보드는 최대 10위까지만 보여 준다
+
   function renderLeaderboard(leaders, brains) {
     var list = $('#leaderboard');
     var empty = $('#leader-empty');
@@ -2521,6 +2537,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var colorMap = brainColorMap(brains);
     var rows = Array.isArray(leaders) ? leaders.slice() : [];
     rows.sort(function (a, b) { return (Number(a.rank) || 9999) - (Number(b.rank) || 9999); });
+    rows = rows.slice(0, LEADERBOARD_MAX);
     if (count) count.textContent = rows.length + '마리';
     if (!rows.length) {
       list.innerHTML = '';
@@ -2554,81 +2571,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     list.innerHTML = html;
   }
 
-  function renderBrains(brains) {
-    var grid = $('#brains');
-    var count = $('#brain-count');
-    var list = Array.isArray(brains) ? brains : [];
-    if (count) count.textContent = list.length + '마리';
-    if (!list.length) {
-      grid.innerHTML = '<div class="empty-box"><span class="big">🧠</span>아직 등록된 뇌가 없어요.</div>';
-      return;
-    }
-    var html = '';
-    for (var i = 0; i < list.length; i++) {
-      var b = list[i];
-      var rgb = hexToRgb(b.colorHint);
-      var stats = b.stats || {};
-      var overall = Math.max(0, Math.min(100, Number(stats.overall) || 0));
-
-      var statHtml = '';
-      for (var s = 0; s < STAT_ORDER.length; s++) {
-        var key = STAT_ORDER[s];
-        var val = Math.max(0, Math.min(100, Number(stats[key]) || 0));
-        statHtml += '<div class="stat-row">' +
-          '<span class="sl">' + esc(STAT_LABELS[key]) + '</span>' +
-          '<span class="bar"><i style="--v:' + val + '%"></i></span>' +
-          '<span class="sv">' + esc(Math.round(val)) + '</span>' +
-        '</div>';
-      }
-
-      var phaseHtml = '';
-      var phases = Array.isArray(b.phases) ? b.phases : [];
-      if (phases.length) {
-        var chips = [];
-        for (var p = 0; p < phases.length; p++) {
-          var ph = phases[p] || {};
-          var label = ph.label || styleName(ph.style);
-          if (!label) continue;
-          chips.push('<span class="phase-chip">' + esc(label) + '</span>');
-        }
-        if (chips.length) {
-          phaseHtml = '<div class="phases">' + chips.join('<span class="phase-arrow">→</span>') + '</div>';
-        }
-      }
-
-      var srcChip = (b.source && b.source !== 'preset') ? '<span class="src-chip">직접 제출</span>' : '';
-
-      html += '<article class="brain-card" style="--c-rgb:' + rgb + '">' +
-        '<div class="brain-head">' +
-          '<span class="orb" aria-hidden="true"></span>' +
-          '<div class="brain-title">' +
-            '<div class="brain-name-row"><h3>' + esc(b.brainName || '이름 없는 뇌') + '</h3>' + srcChip + '</div>' +
-            (b.tagline ? '<p class="brain-tag">' + esc(b.tagline) + '</p>' : '') +
-          '</div>' +
-          '<span class="style-chip">' + esc(styleName(b.strategyStyle)) + '</span>' +
-        '</div>' +
-        '<div class="stats">' + statHtml + '</div>' +
-        '<div class="brain-foot">' +
-          '<div class="overall-wrap">' +
-            '<div class="overall-ring" style="--o:' + overall + '"><span>' + esc(Math.round(overall)) + '</span></div>' +
-            '<div class="overall-label">종합<b>' + esc(Math.round(overall)) + '점</b></div>' +
-          '</div>' +
-          phaseHtml +
-        '</div>' +
-      '</article>';
-    }
-    grid.innerHTML = html;
-
-    if (barsAnimated) {
-      grid.classList.add('revealed');
-    } else if (!introEl || introEl.hidden || introState.done) {
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { grid.classList.add('revealed'); });
-      });
-      barsAnimated = true;
-    }
-  }
-
   function setUpdated(ts) {
     var el = $('#updated');
     if (!el) return;
@@ -2651,7 +2593,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var brains = Array.isArray(data.brains) ? data.brains : [];
     var leaders = Array.isArray(data.leaderboard) ? data.leaderboard : [];
     renderLeaderboard(leaders, brains);
-    renderBrains(brains);
     updateIntroInfo();
   }
 
@@ -2708,7 +2649,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     introCanvas = $('#intro-canvas');
     introCtx = introCanvas ? introCanvas.getContext('2d') : null;
     bindIntro();
-    bindChooser();
 
     var skip = $('#skip-intro');
     if (skip) {
@@ -2755,6 +2695,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) {
+        LIVE.lastApplyAt = 0;
         if (LIVE.running) scheduleLivePoll(0);
         if (introState.done && liveOk && Date.now() - lastLive > 12000) refreshQuiet();
       }

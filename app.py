@@ -5,7 +5,7 @@
 쓰기(뇌 제출)는 하지 않고, 토큰·개인정보·민감정보는 다루지 않는다.
 
 - /api/load, /api/refresh : 뇌 목록·능력치·AI 리더보드 (20초 캐시)
-- /api/live              : 관전 캔버스 v2용 실시간 스냅샷 (0.18초 파일 캐시)
+- /api/live              : 관전 캔버스 v2용 실시간 스냅샷 (0.18초 파일 캐시 + 짧은 지연 비차단 백그라운드 갱신)
                             게임 서버의 /api/live(실패 시 게이트웨이 별칭 /api/stats/live)를 읽어
                             mode · round · arena · players · foods · coins · powerups · recentDeaths 를
                             안전하게 정규화한다.
@@ -21,6 +21,7 @@ import gzip
 import json
 import os
 import re
+import threading
 import time
 
 import requests
@@ -37,9 +38,23 @@ CACHE_TTL = 20          # 초 — 이 안에 다시 부르면 캐시 사용
 FORCE_MIN_INTERVAL = 5  # 초 — 새로고침 연타로 게임 서버를 긁지 않도록
 TIMEOUT = 6
 LIVE_TIMEOUT = 3        # 초 — 관전 스냅샷은 빠르게 포기
-LIVE_CACHE_TTL = 0.18   # 초 — 겹쳐 들어온 관전 요청이 같은 스냅샷을 쓰도록 하는 파일 캐시
+LIVE_CACHE_TTL = 0.18   # 초 — 이 안에 다시 부르면 파일 캐시를 그대로 쓴다
+LIVE_STALE_TTL = 1.5    # 초 — 이 안이면 마지막 스냅샷을 바로 돌려주고 새로고침은 백그라운드에서 한다
+LIVE_BG_MIN_GAP = 0.25  # 초 — 백그라운드 갱신 스레드를 너무 자주 띄우지 않는다
+LIVE_BG_ENABLED = os.environ.get("WORM_LIVE_BG", "1").strip().lower() not in ("0", "false", "off", "no")
 GZIP_MIN_BYTES = 1024   # 이보다 작으면 압축하지 않는다
 UA = {"User-Agent": "worm-template-miniapp/1.0", "Accept-Encoding": "gzip"}
+
+# 게임 서버로 나가는 GET 은 연결을 재사용(keep-alive)한다.
+# 요청마다 requests.get 처럼 새 Session 을 만들면 TCP+TLS 핸드셰이크를 매번 다시 해서
+# 실측 0.65~0.72초 -> 같은 연결 재사용 0.16~0.26초로 줄어든다.
+# (연결 풀 크기는 워커 스레드가 동시에 게임 서버를 읽어도 막히지 않게 16)
+_HTTP_SESSION = requests.Session()
+_HTTP_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=4, pool_maxsize=16)
+_HTTP_SESSION.mount("https://", _HTTP_ADAPTER)
+_HTTP_SESSION.mount("http://", _HTTP_ADAPTER)
+# requests.get 은 내부에서 매번 새 Session 을 만든다 — 공용 Session 의 get 으로 연결해 둔다.
+requests.get = _HTTP_SESSION.get
 
 STAT_KEYS = ("aggression", "survival", "farming", "evasion", "boost", "overall")
 
@@ -90,7 +105,7 @@ def _read_json_file(path):
 def _write_json_file(path, payload):
     try:
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-        tmp = "%s.%d.tmp" % (path, os.getpid())
+        tmp = "%s.%d.%d.tmp" % (path, os.getpid(), threading.get_ident())
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
         os.replace(tmp, path)
@@ -539,23 +554,77 @@ def refresh():
     return jsonify(out)
 
 
+# =====================================================================
+# /api/live 비차단 백그라운드 갱신 (서버리스·멀티워커 안전)
+#  - 스레드를 띄울 수 없으면 호출자가 동기 호출로 폴백한다.
+#  - 파일 캐시의 _fetchedAt 을 확인해 다른 워커가 이미 갱신했으면 다시 읽지 않는다.
+# =====================================================================
+
+_LIVE_REFRESH_LOCK = threading.Lock()
+_LIVE_LAST_BG_AT = 0.0
+
+
+def _live_json(data, cached):
+    out = dict(data)
+    out["cached"] = cached
+    return jsonify(out)
+
+
+def _live_refresh_worker():
+    if not _LIVE_REFRESH_LOCK.acquire(blocking=False):
+        return
+    try:
+        cached = _read_live_cache()
+        now = time.time()
+        age = now - float((cached or {}).get("_fetchedAt") or 0)
+        if isinstance((cached or {}).get("data"), dict) and 0 <= age < LIVE_CACHE_TTL:
+            return  # 다른 워커/요청이 방금 갱신했다
+        data = _fetch_live()
+        _write_live_cache({"_fetchedAt": time.time(), "data": data})
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        _LIVE_REFRESH_LOCK.release()
+
+
+def _start_live_refresh(now=None):
+    """백그라운드 갱신 스레드를 띄운다. 띄웠거나 이미 돌고 있으면 True, 실패하면 False."""
+    global _LIVE_LAST_BG_AT
+    if not LIVE_BG_ENABLED:
+        return False
+    if _LIVE_REFRESH_LOCK.locked():
+        return True
+    now = time.time() if now is None else now
+    if now - _LIVE_LAST_BG_AT < LIVE_BG_MIN_GAP:
+        return True  # 방금 시도했으면 잠시 기다리며 마지막 스냅샷을 그대로 쓴다
+    _LIVE_LAST_BG_AT = now
+    try:
+        threading.Thread(target=_live_refresh_worker, daemon=True, name="worm-live-refresh").start()
+        return True
+    except Exception:  # noqa: BLE001 — 스레드 사용 불가 환경(서버리스 등)
+        return False
+
+
 @app.get("/api/live")
 def live():
     now = time.time()
     cached = _read_live_cache()
-    if cached and isinstance(cached.get("data"), dict):
-        age = now - float(cached.get("_fetchedAt") or 0)
-        if 0 <= age < LIVE_CACHE_TTL:
-            out = dict(cached["data"])
-            out["cached"] = True
-            return jsonify(out)
+    data = cached.get("data") if isinstance(cached, dict) else None
+    age = (now - float(cached.get("_fetchedAt") or 0)) if isinstance(cached, dict) else -1
+    has_data = isinstance(data, dict)
+    if has_data and 0 <= age < LIVE_CACHE_TTL:
+        return _live_json(data, True)
+    if has_data and 0 <= age < LIVE_STALE_TTL:
+        # 짧은 지연: 마지막 스냅샷을 바로 돌려주고, 새 스냅샷은 백그라운드에서 읽는다.
+        if _start_live_refresh(now) or _LIVE_REFRESH_LOCK.locked():
+            return _live_json(data, True)
     try:
-        data = _fetch_live()
-        _write_live_cache({"_fetchedAt": now, "data": data})
-        out = dict(data)
-        out["cached"] = False
-        return jsonify(out)
+        fresh = _fetch_live()
+        _write_live_cache({"_fetchedAt": time.time(), "data": fresh})
+        return _live_json(fresh, False)
     except Exception:  # noqa: BLE001
+        if has_data and 0 <= age < LIVE_STALE_TTL:
+            return _live_json(data, True)
         return jsonify(_empty_live(now))
 
 
