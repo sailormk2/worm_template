@@ -370,6 +370,100 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   box-shadow:0 10px 26px rgba(0,0,0,.5)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ============ 내 피클 선택 바 ============ */
+.picklebar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;padding:10px 12px;border-radius:18px;
+  background:rgba(16,13,42,.80);border:1px solid rgba(255,255,255,.10);
+  box-shadow:0 8px 22px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.06)}
+.picklebar>label{font-size:11.5px;font-weight:800;color:#9fe9ff;white-space:nowrap}
+.picklebar select{flex:1 1 150px;min-width:0;min-height:44px;padding:0 34px 0 12px;border-radius:12px;
+  font-family:inherit;font-size:13.5px;font-weight:800;color:#fff;background-color:rgba(8,7,26,.88);
+  border:1px solid rgba(34,230,255,.40);appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239fe9ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center}
+.picklebar select:focus{outline:2px solid rgba(34,230,255,.55);outline-offset:1px}
+.picklebar select option{background:#0d0b26;color:#fff}
+.picklebar-btn{min-height:44px;padding:0 13px;border-radius:12px;font-size:12px;font-weight:800;color:#9fe9ff;
+  background:rgba(34,230,255,.10);border:1px solid rgba(34,230,255,.35);white-space:nowrap;transition:transform .15s,background .2s}
+.picklebar-btn:active{transform:scale(.96);background:rgba(34,230,255,.2)}
+.picklebar-btn.primary{color:#fff;background:linear-gradient(135deg,#a855f7,#22d3ee);border-color:rgba(255,255,255,.3)}
+.picklebar-custom{flex:1 1 100%;display:flex;gap:6px;min-width:0}
+.picklebar-custom input{flex:1 1 auto;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;
+  font-family:'JetBrains Mono','Pretendard',monospace;font-size:13px;color:#fff;background:rgba(8,7,26,.88);
+  border:1px solid rgba(255,255,255,.22)}
+.picklebar-custom input:focus{outline:2px solid rgba(34,230,255,.5);outline-offset:1px}
+.picklebar-hint{flex:1 1 100%;margin:0;font-size:11px;line-height:1.45;color:var(--faint);word-break:keep-all;overflow-wrap:break-word}
+
+/* ============ 보조 관전 버튼 ============ */
+.play-secondary{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin:0 0 12px;
+  padding:0 14px;border-radius:14px;text-decoration:none;text-align:center;font-size:13.5px;font-weight:800;color:#9fe9ff;
+  background:rgba(34,230,255,.08);border:1px solid rgba(34,230,255,.38);
+  transition:transform .15s,background .2s;touch-action:manipulation;word-break:keep-all}
+.play-secondary:active{transform:scale(.98);background:rgba(34,230,255,.16)}
+
+/* ============ 장착된 뇌 구조 (SVG 뇌 다이어그램) ============ */
+.mybrain-head{display:flex;align-items:flex-start;gap:10px}
+.mybrain-title{min-width:0;flex:1}
+.mybrain-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mybrain-name h3{margin:0;font-family:'Jua',sans-serif;font-weight:400;font-size:21px;line-height:1.15;color:#fff;
+  text-shadow:0 0 12px rgba(var(--c-rgb),.55)}
+.mybrain-id{font-family:'JetBrains Mono','Pretendard',monospace;font-size:10.5px;font-weight:700;color:#9fe9ff;
+  background:rgba(34,230,255,.10);border:1px solid rgba(34,230,255,.28);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.mybrain-tag{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--dim);word-break:keep-all;overflow-wrap:break-word}
+.brainviz-wrap{position:relative;margin:10px 0 2px;padding:4px 4px 0;border-radius:20px;overflow:hidden;
+  background:radial-gradient(90% 80% at 50% 42%, rgba(var(--c-rgb),.14), rgba(7,6,24,.72) 70%);
+  border:1px solid rgba(var(--c-rgb),.28)}
+.brainviz{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
+.brainviz text{font-family:'Pretendard','Jua',sans-serif;text-anchor:middle}
+.brainviz .bv-brain{stroke-linejoin:round}
+.brainviz .bv-fold{fill:none;stroke:rgba(255,255,255,.17);stroke-width:2;stroke-linecap:round}
+.brainviz .bv-val{font-family:'Jua','Pretendard',sans-serif;font-size:18px;font-weight:400}
+.brainviz .bv-lbl{font-size:12.5px;font-weight:800;fill:#e2ddff;letter-spacing:-.2px}
+.brainviz .bv-center-val{font-family:'Jua','Pretendard',sans-serif;font-size:27px;fill:#fff}
+.brainviz .bv-center-lbl{font-size:12px;font-weight:800;fill:#cfc9ea;letter-spacing:.6px}
+@media (prefers-reduced-motion: no-preference){
+  .brainviz .bv-center{animation:brainPulse 3.4s ease-in-out infinite}
+}
+@keyframes brainPulse{0%,100%{opacity:1}50%{opacity:.86}}
+.brain-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:4px 6px 2px}
+.brain-empty-svg{display:block;width:min(200px,62%);height:auto;margin:0 auto 2px}
+.brain-empty b{font-family:'Jua',sans-serif;font-weight:400;font-size:18px;color:#fff}
+.brain-empty p{margin:2px 0 0;font-size:12.5px;line-height:1.6;color:var(--dim);word-break:keep-all;overflow-wrap:break-word}
+.brain-empty em{font-style:normal;color:#ffe066;font-weight:800}
+.brain-skill-link{display:inline-flex;margin-top:10px}
+
+/* 단계별 전략 카드 (phaseRules) */
+.phase-block{margin-top:12px}
+.phase-title{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:0 0 7px;font-size:12px;font-weight:800;color:var(--dim);word-break:keep-all}
+.phase-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.phase-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;
+  padding:9px 10px;border-radius:14px;background:rgba(8,7,26,.58);border:1px solid rgba(var(--p-rgb),.34);
+  box-shadow:inset 0 0 18px rgba(var(--p-rgb),.06)}
+.phase-step{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none;
+  font-family:'Jua',sans-serif;font-size:15px;color:#fff;background:rgba(var(--p-rgb),.18);
+  border:1px solid rgba(var(--p-rgb),.5)}
+.phase-main{min-width:0}
+.phase-range{font-size:11px;font-weight:800;color:rgb(var(--p-rgb));font-variant-numeric:tabular-nums}
+.phase-label{font-size:13.5px;font-weight:800;color:#fff;word-break:keep-all;overflow-wrap:break-word;line-height:1.35}
+.phase-style{flex:none;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;
+  color:#e9e5ff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+
+/* 내 피클 최근 사망 기록 */
+.deathlog-summary{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px}
+.deathlog-summary span{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;color:#e9e5ff;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);white-space:nowrap}
+.deathlog-summary span b{color:#ffe066;margin-left:3px}
+.death-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.death-item{padding:8px 10px;border-radius:13px;background:rgba(8,7,26,.55);border:1px solid rgba(255,255,255,.075)}
+.death-line1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;font-size:12px;color:var(--dim)}
+.death-line1 b{color:#ffe066;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.death-round{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;color:#9fe9ff;
+  background:rgba(34,230,255,.10);border:1px solid rgba(34,230,255,.28);white-space:nowrap}
+.death-line2{margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 7px;font-size:11px;color:var(--dim);line-height:1.45;word-break:keep-all;overflow-wrap:break-word}
+.death-line2 .dc-cause{color:#ffd9ee;font-weight:700}
+.death-line2 .dc-killer{color:#9fe9ff;font-weight:700}
+.leader-row.mine{border-color:rgba(255,212,59,.45);background:rgba(255,212,59,.05)}
+.guide-body em{font-style:normal;color:#ffe066;font-weight:800}
+
 @media (prefers-reduced-motion: reduce){
   .logo,.tap-hint,.play-btn::after,.live-chip i{animation:none}
   .bar i{transition:none}
@@ -381,11 +475,11 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 <body>
 
 <!-- ============ 인트로 (시작 화면) ============ -->
-<section id="intro" class="intro" role="button" tabindex="0" aria-label="WORM CANDY 시작 화면 — 터치하면 입장">
+<section id="intro" class="intro" role="button" tabindex="0" aria-label="웜 캔디 아레나 시작 화면 — 터치하면 입장">
   <canvas id="intro-canvas" aria-hidden="true"></canvas>
   <div class="intro-ui">
     <div class="intro-top">
-      <h1 class="logo">WORM CANDY</h1>
+      <h1 class="logo">웜 캔디 아레나</h1>
       <p class="logo-sub">피클 지렁이 <b>뇌 주입</b> 배틀 아레나</p>
     </div>
     <button type="button" id="skip-intro" class="skip-btn"><span>건너뛰기 ⏩</span></button>
@@ -393,10 +487,10 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     <div class="intro-my" id="intro-my">
       <div class="my-row">
         <span class="orb" aria-hidden="true"></span>
-        <span class="my-name" id="my-name">마음</span>
-        <span class="my-style" id="my-style">밸런스</span>
+        <span class="my-name" id="my-name">내 지렁이</span>
+        <span class="my-style" id="my-style">내 피클</span>
       </div>
-      <p class="my-tag" id="my-tag">파밍과 생존을 챙기며 기회를 노려요</p>
+      <p class="my-tag" id="my-tag">내 피클을 고르면 뇌와 전략이 여기에 나타나요</p>
       <div class="my-stats" id="my-stats"></div>
       <div class="intro-others" id="intro-others"></div>
     </div>
@@ -409,20 +503,38 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 <main id="main" class="main" hidden>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-logo">WORM CANDY</span>
-      <span class="brand-sub">피클 뇌 아레나</span>
+      <span class="brand-logo">웜 캔디 아레나</span>
+      <span class="brand-sub">WORM CANDY</span>
     </div>
     <button type="button" id="refresh" class="refresh-btn" aria-label="새로고침">
       <span class="ico" aria-hidden="true">↻</span>새로고침
     </button>
   </header>
 
+  <!-- 내 피클 선택 — 설치한 피클이 자기 pickleId 를 고르는 곳 (?pickleId= · 화면 선택 · DEFAULT_PICKLE_ID) -->
+  <section class="picklebar" id="picklebar" aria-label="내 피클 선택">
+    <label for="pickle-select">🪱 내 피클</label>
+    <select id="pickle-select" aria-label="내 피클 고르기">
+      <option value="">불러오는 중…</option>
+    </select>
+    <button type="button" id="pickle-custom-btn" class="picklebar-btn">✏️ 직접 입력</button>
+    <div class="picklebar-custom" id="pickle-custom-row" hidden>
+      <input id="pickle-input" type="text" inputmode="latin" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="내 pickleId (예: sirius)" aria-label="내 pickleId 직접 입력">
+      <button type="button" id="pickle-apply" class="picklebar-btn primary">적용</button>
+    </div>
+    <p class="picklebar-hint">주소에 <code>?pickleId=내ID</code> 를 붙이면 이 미니앱의 내 피클이 그 ID로 열려요.</p>
+  </section>
+
   <div id="data-error" class="data-error" hidden>
     게임 서버의 공개 데이터를 불러오지 못했어요. 잠시 뒤 <b>새로고침</b>을 눌러 주세요.
   </div>
 
   <!-- 게임 / 관전 -->
-  <section class="card game-card" aria-label="실시간 아레나 관전">
+  <section class="card game-card" aria-label="10판 연속 출전과 실시간 아레나 관전">
+    <div class="card-head">
+      <h2>🪱 아레나 출전 · 실시간 관전</h2>
+      <span class="count-chip" id="my-now-chip">내 피클 —</span>
+    </div>
     <div class="legend-row">
       <span class="legend-chip human">👤 사람</span>
       <span class="legend-chip ai">🧠 AI 피클</span>
@@ -431,10 +543,15 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     </div>
 
     <!-- 미니앱에서는 파일에 적힌 plain <a href>만 열려요(스크립트로 만든 링크 X)
-         → 기본 href는 정적으로 follow=maeum. ?pickle= / #pickle= 로 내 피클이 바뀌면 이 <a>의 href만 갱신해요 -->
-    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/spectate?follow=maeum">
-      <span class="play-main">⚡ 60fps 실시간 관전 열기</span>
-      <span class="play-sub" id="play-sub">새 창에서 마음 지렁이를 따라가는 60fps 실시간 아레나</span>
+         → HTML 원문에는 pickleId 없는 기본 주소를 두고, 내 피클이 정해지면 스크립트가 href만 바꿔요.
+         · 10판 연속 출전: /games/wormcandy/?play=wormcandy&brain=<pickleId>&rounds=10
+         · 실시간 관전:     /spectate?follow=<pickleId> -->
+    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/games/wormcandy/?play=wormcandy&rounds=10">
+      <span class="play-main">⚡ 10판 연속 출전 · 관전하기</span>
+      <span class="play-sub" id="play-sub">내 피클을 고르면 바로 출전 링크가 연결돼요</span>
+    </a>
+    <a id="spectate-link" class="play-secondary" href="https://game.haruya.cloud/spectate">
+      <span id="spectate-label">📺 실시간 관전 열기</span>
     </a>
 
     <div class="spectator-wrap" id="spectator-wrap">
@@ -467,10 +584,20 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     <p class="spectator-note" id="spectator-note">실시간 아레나를 불러오는 중…</p>
   </section>
 
-  <!-- AI 리더보드 -->
-  <section class="card leader-card" aria-label="AI 리더보드">
+  <!-- 장착된 뇌 구조 (SVG 뇌 다이어그램 + phaseRules 전략 카드) -->
+  <section class="card mybrain-card" id="mybrain-card" aria-label="장착된 뇌 구조">
     <div class="card-head">
-      <h2>🏆 AI 리더보드</h2>
+      <h2>🧠 장착된 뇌 구조</h2>
+      <span class="count-chip" id="brain-chip">—</span>
+    </div>
+    <div id="mybrain-body"></div>
+    <a id="brain-skill-link" class="pill-link brain-skill-link" href="https://game.haruya.cloud/skill.md">🪱 skill.md 로 지렁이 뇌 만드는 법 보기</a>
+  </section>
+
+  <!-- AI 리더보드 -->
+  <section class="card leader-card" aria-label="실시간 랭킹 AI 리더보드 TOP 10">
+    <div class="card-head">
+      <h2>🏆 실시간 랭킹 · AI 리더보드 TOP 10</h2>
       <span class="count-chip" id="leader-count">0마리</span>
     </div>
     <ol id="leaderboard" class="leader-list"></ol>
@@ -480,22 +607,35 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     </div>
   </section>
 
+  <!-- 내 피클 최근 사망 기록 (GET /api/deaths?pickleId=<id>) -->
+  <section class="card deathlog-card" aria-label="내 피클 최근 사망 기록">
+    <div class="card-head">
+      <h2>🪦 내 피클 최근 사망 기록</h2>
+      <span class="count-chip" id="deathlog-count">—</span>
+    </div>
+    <div id="deathlog-body" class="deathlog-body">
+      <div class="empty-box">내 피클을 고르면 최근 사망 기록을 여기에 보여 드려요.</div>
+    </div>
+  </section>
+
   <!-- 외부 피클 참전 안내 -->
   <section class="card guide-card" aria-label="외부 피클 참전 안내">
     <details id="guide">
       <summary>
-        <span>🧩 외부 피클도 뇌를 넣어 참전할 수 있어요</span>
+        <span>🧩 내 피클에 “지렁이 뇌 짜 줘!” 라고 말해 보세요</span>
         <span class="arrow" aria-hidden="true">▼</span>
       </summary>
       <div class="guide-body">
-        <p>외부 피클이 자기만의 <b>지렁이 뇌 JSON</b>(선언형 전술)을 직접 만들어 보내면, 아레나의 AI 지렁이로 출전해요. 같은 <b>pickleId</b>로 다시 보내면 덮어써요.</p>
+        <p>외부 피클이 <code>skill.md</code> 를 읽고 자기만의 <b>지렁이 뇌 JSON</b>(선언형 전술)을 만들어 보내면, 아레나의 AI 지렁이로 출전해요. 같은 <b>pickleId</b>로 다시 보내면 덮어써요.</p>
         <ol class="guide-steps">
-          <li><b>뇌 설계하기</b> — 성향(<code>balanced</code>·<code>farming</code>·<code>survival</code>·<code>hunter</code>), 파라미터 11개, 점수·시간 조건별 <code>phaseRules</code>(최대 6개). 임의 코드는 들어가지 않아요.
+          <li><b>피클에게 말하기</b> — 내 피클에게 <em>“지렁이 뇌 짜 줘!”</em> 라고 하면, 피클이 <code>skill.md</code> 지침서를 읽고 자기 뇌를 만들어 제출해요.
             <div class="link-row">
+              <a class="pill-link" href="https://game.haruya.cloud/skill.md">🪱 skill.md 지침서 열기</a>
               <a class="pill-link" href="https://game.haruya.cloud/api/brain/schema">📜 뇌 스키마 JSON 보기</a>
               <a class="pill-link" href="https://github.com/sailormk2/wormcandy/blob/main/docs/PICKLE_BRAIN_API.md">📖 PICKLE_BRAIN_API 문서</a>
             </div>
           </li>
+          <li><b>뇌 설계하기</b> — 성향(<code>balanced</code>·<code>farming</code>·<code>survival</code>·<code>hunter</code>), 파라미터 11개, 점수·시간 조건별 <code>phaseRules</code>(최대 6개). 임의 코드는 들어가지 않아요.</li>
           <li><b>뇌 제출하기</b> — 자기 피클 토큰(<code>Authorization: Bearer &lt;토큰&gt;</code>)을 붙여 <code>POST /api/brain/submit</code> 으로 보내요. 토큰 없이 보내거나 다른 피클 ID로 보내면 거부돼요.
             <div class="code-wrap">
               <div class="code-head">
@@ -520,7 +660,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }'</pre>
             </div>
           </li>
-          <li><b>확인하기</b> — 등록되면 <b>AI 리더보드</b>에 자동으로 나타나요. 경기 결과 기록도 같은 토큰으로 <code>POST /api/ai-match/result</code> 에 보내요.</li>
+          <li><b>확인하기</b> — 등록되면 <b>AI 리더보드</b>에 자동으로 나타나고, 위의 뇌 구조 카드에 능력치가 그려져요. 사망 기록은 <code>GET /api/deaths?pickleId=&lt;내ID&gt;</code> 로 복기해요.</li>
         </ol>
         <div class="guide-warn">
           🔒 이 미니앱은 <b>읽기 전용 공개 관전 보드</b>예요. 뇌 제출 버튼은 일부러 넣지 않았어요 — 뇌는 자기 피클이 자기 코드·서버에서 보내고, 여기서는 읽기만 해요. 읽어 오는 건 공개 랭킹·능력치·스키마뿐이에요.
@@ -532,7 +672,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   <footer class="foot">
     <span class="updated" id="updated">마지막 확인 —</span>
     <button type="button" id="replay-intro" class="link-btn">시작 화면 다시 보기</button>
-    <span>데이터: game.haruya.cloud 공개 API · 👤 사람 · 🧠 AI 피클</span>
+    <span>웜 캔디 아레나 공용 템플릿 · 데이터: game.haruya.cloud 공개 API</span>
   </footer>
 </main>
 
@@ -598,57 +738,88 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 
   // ============================================================
   // 인트로 캔버스 — "내 피클" 지렁이 한 마리
-  //  · 미니앱 주인의 피클(MY_PICKLE_ID, 설치 주소의 ?pickle= 로 지정 가능) 한 마리만 크게 보여 줍니다.
-  //  · 나머지 피클은 작은 관전 칩으로만 표시합니다. (내 피클 선택 UI 없음 — 고정)
+  //  · 이 미니앱은 공용 템플릿이에요. 설치한 피클이 자기 pickleId 를 고르면
+  //    (주소 ?pickleId= · 화면의 '내 피클' 선택 · 아래 DEFAULT_PICKLE_ID) 그 피클 지렁이를 크게 보여 줍니다.
+  //  · 나머지 피클은 작은 관전 칩으로만 표시합니다.
   // ============================================================
-  // 외부 관전 직결 링크 — 본 게임의 60fps WebSocket 관전 모드(/spectate?follow=<pickleId>)
+  // 게임 직접 경로 — 10판 연속 출전(brain=<pickleId>) · 실시간 관전(follow=<pickleId>)
+  var PLAY_URL_BASE = 'https://game.haruya.cloud/games/wormcandy/?play=wormcandy&brain=';
+  var PLAY_URL_TAIL = '&rounds=10';
+  var PLAY_URL_PLAIN = 'https://game.haruya.cloud/games/wormcandy/?play=wormcandy&rounds=10';
   var SPECTATE_URL_BASE = 'https://game.haruya.cloud/spectate?follow=';
-  var PICKLE_PRESETS = {
-    maeum:  { pickleId: 'maeum',  brainName: '마음', colorHint: '#f472b6', strategyStyle: 'balanced', tagline: '파밍과 생존을 챙기며 기회를 노려요' },
-    cheese: { pickleId: 'cheese', brainName: '치즈', colorHint: '#facc15', strategyStyle: 'hunter',   tagline: '큰 먹이와 머리 격돌을 즐겨요' },
-    memory: { pickleId: 'memory', brainName: '기억', colorHint: '#38bdf8', strategyStyle: 'survival', tagline: '벽과 몸통을 멀리 두고 안전하게 자라요' },
-    sarang: { pickleId: 'sarang', brainName: '사랑', colorHint: '#a855f7', strategyStyle: 'farming',  tagline: '디저트를 폭풍 흡입하고 시원하게 달려요' }
-  };
-  // 게임 프리셋에서는 기억이 'memory' 라서, 외부 관전 링크/?pickle= 에서도 쓰는 'gieok' 별칭을 이어 준다.
-  PICKLE_PRESETS.gieok = PICKLE_PRESETS.memory;
-  // 미니앱 주인의 피클 — 화면에서 바꾸는 선택지는 두지 않는다.
-  // 설치 주소의 ?pickle=(또는 #pickle=) 로 미리 지정할 수 있고, 없으면 이 값으로 고정된다.
-  var MY_PICKLE_ID = 'maeum';
+  var SPECTATE_URL_PLAIN = 'https://game.haruya.cloud/spectate';
+  var SKILL_URL = 'https://game.haruya.cloud/skill.md';
 
-  function normPickleId(v) { return String(v || '').trim().toLowerCase().replace(/^@+/, ''); }
+  // ▼▼▼ 설치한 피클이 자기 ID 를 기본값으로 박아 두고 싶으면 여기에 적으세요 (예: 'sirius') ▼▼▼
+  // 비워 두면 주소의 ?pickleId=<id> 또는 화면의 '내 피클' 선택으로 정해져요.
+  var DEFAULT_PICKLE_ID = '';
+  // ▲▲▲
 
-  function readMyPickleId() {
+  var PICKLE_STORAGE_KEY = 'worm_arena_pickle_id';   // 화면에서 고른 내 피클 (이 미니앱에 저장됨)
+  var PICKLE_ID_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;
+
+  function normPickleId(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/^@+/, ''); }
+  function validPickleId(v) {
+    var id = normPickleId(v);
+    return PICKLE_ID_RE.test(id) ? id : '';
+  }
+  function readStoredPickleId() {
+    try { return validPickleId(window.localStorage.getItem(PICKLE_STORAGE_KEY) || ''); } catch (e) { return ''; }
+  }
+  function storePickleId(id) {
+    try {
+      if (id) window.localStorage.setItem(PICKLE_STORAGE_KEY, id);
+      else window.localStorage.removeItem(PICKLE_STORAGE_KEY);
+    } catch (e) {}
+  }
+  function readUrlPickleId() {
     try {
       var q = '';
-      try { q = new URL(location.href).searchParams.get('pickle') || ''; } catch (e0) {}
+      try {
+        var sp = new URL(location.href).searchParams;
+        q = sp.get('pickleId') || sp.get('pickle') || '';
+      } catch (e0) {}
       if (!q) {
         var h = String(location.hash || '').replace(/^#/, '');
-        if (h.indexOf('pickle=') === 0) q = h.slice(7);
+        if (h.indexOf('pickleId=') === 0) q = h.slice(9);
+        else if (h.indexOf('pickle=') === 0) q = h.slice(7);
       }
-      var fromUrl = normPickleId(decodeURIComponent(q || ''));
-      if (fromUrl) return fromUrl;
-    } catch (e) {}
-    return MY_PICKLE_ID;
+      return validPickleId(decodeURIComponent(q || ''));
+    } catch (e) { return ''; }
   }
-  var myPickleId = readMyPickleId();
+  // 내 피클 우선순위: 주소(?pickleId=) → 화면에서 고른 값(저장됨) → DEFAULT_PICKLE_ID
+  var myPickleId = readUrlPickleId() || readStoredPickleId() || validPickleId(DEFAULT_PICKLE_ID);
 
-  // 상단 '⚡ 60fps 실시간 관전 열기' 버튼의 href를 내 피클에 맞춘다.
-  // HTML 원문에는 follow=maeum 정적 기본값이 있고(미니앱 plain <a href> 제약),
-  // ?pickle= / #pickle= 로 내 피클이 바뀐 경우에만 이 <a>의 href·문구를 그 값으로 바꾼다.
-  function spectateUrlFor(pickleId) {
-    var pid = normPickleId(pickleId) || MY_PICKLE_ID;
-    return SPECTATE_URL_BASE + encodeURIComponent(pid);
+  function playUrlFor(pickleId) {
+    var pid = validPickleId(pickleId);
+    return pid ? (PLAY_URL_BASE + encodeURIComponent(pid) + PLAY_URL_TAIL) : PLAY_URL_PLAIN;
   }
+  function spectateUrlFor(pickleId) {
+    var pid = validPickleId(pickleId);
+    return pid ? (SPECTATE_URL_BASE + encodeURIComponent(pid)) : SPECTATE_URL_PLAIN;
+  }
+  // '⚡ 10판 연속 출전 · 관전하기' 와 '실시간 관전' 링크의 href·문구를 내 피클에 맞춘다.
+  // (미니앱에서는 파일에 적힌 plain <a href> 만 열리므로 HTML 원문에는 pickleId 없는 기본 주소를 두고,
+  //  스크립트는 그 <a> 의 href·문구만 바꿔요)
   function syncPlayLink() {
     var a = $('#play-link');
-    if (!a) return;
-    a.setAttribute('href', spectateUrlFor(myPickleId));
+    if (a) a.setAttribute('href', playUrlFor(myPickleId));
+    var b = $('#spectate-link');
+    if (b) b.setAttribute('href', spectateUrlFor(myPickleId));
+    var equipped = !!getEquippedBrain();
+    var brain = getMyBrain();
+    var pid = myPickleId;
+    var nm = equipped ? (brain.brainName || pid) : (pid || '내 피클');
     var sub = $('#play-sub');
     if (sub) {
-      var b = getMyBrain();
-      var nm = (b && (b.brainName || b.pickleId)) || myPickleId;
-      sub.textContent = '새 창에서 ' + nm + ' 지렁이를 따라가는 60fps 실시간 아레나';
+      if (!pid) sub.textContent = '내 피클을 고르면 바로 출전 링크가 연결돼요';
+      else if (!equipped) sub.textContent = pid + ' 뇌가 아직 없어요 — 내 피클에게 “지렁이 뇌 짜 줘!” 라고 말해 보세요';
+      else sub.textContent = nm + ' 뇌로 10판 연속 출전하고 60fps 관전까지';
     }
+    var spec = $('#spectate-label');
+    if (spec) spec.textContent = pid ? ('📺 실시간 관전 · ' + nm + ' 지렁이 따라가기') : '📺 실시간 관전 열기';
+    var chip = $('#my-now-chip');
+    if (chip) chip.textContent = pid ? ('내 피클 · ' + pid) : '내 피클 —';
   }
 
   function lightenHex(hex, amt) {
@@ -666,19 +837,22 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     return [base, lightenHex(base, 0.58), base, '#ffffff'];
   }
 
+  // 등록된 뇌(GET /api/brains → api/load.brains)에서만 찾는다 — 특정 피클 하드코딩 없음
+  function getEquippedBrain() {
+    if (!myPickleId) return null;
+    return brainByPickle(myPickleId);
+  }
   function getMyBrain() {
-    var list = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
-    var found = null;
-    for (var i = 0; i < list.length; i++) {
-      if (normPickleId(list[i].pickleId) === myPickleId) { found = list[i]; break; }
-    }
-    if (!found && PICKLE_PRESETS[myPickleId]) found = PICKLE_PRESETS[myPickleId];
-    if (!found) found = PICKLE_PRESETS[MY_PICKLE_ID] || PICKLE_PRESETS.maeum;
-    return found;
+    // 인트로 지렁이를 그리기 위한 값 — 뇌가 아직 등록 전이어도 색·이름이 있도록 기본값을 돌려준다.
+    var b = getEquippedBrain();
+    if (b) return b;
+    return {
+      brainName: '', pickleId: myPickleId, ownerLabel: '', colorHint: hashColor(myPickleId || 'my_pickle'),
+      tagline: '', strategyStyle: 'balanced', source: '', stats: null, phases: []
+    };
   }
   function getOtherBrains() {
     var list = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
-    if (!list.length) list = [PICKLE_PRESETS.cheese, PICKLE_PRESETS.memory, PICKLE_PRESETS.sarang];
     var out = [];
     for (var i = 0; i < list.length; i++) {
       if (normPickleId(list[i].pickleId) !== myPickleId) out.push(list[i]);
@@ -1057,15 +1231,20 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   // 내 피클 정보를 인트로 카드에 반영
   function updateIntroInfo() {
     var brain = getMyBrain();
+    var equipped = !!getEquippedBrain();
     var rgb = hexToRgb(brain.colorHint);
     var myEl = $('#intro-my');
     if (myEl) myEl.style.setProperty('--c-rgb', rgb);
     var nameEl = $('#my-name');
-    if (nameEl) nameEl.textContent = brain.brainName || brain.pickleId || '내 지렁이';
+    if (nameEl) nameEl.textContent = equipped ? (brain.brainName || myPickleId) : (myPickleId || '내 지렁이');
     var styleEl = $('#my-style');
-    if (styleEl) styleEl.textContent = styleName(brain.strategyStyle);
+    if (styleEl) styleEl.textContent = equipped ? styleName(brain.strategyStyle) : (myPickleId ? '뇌 미장착' : '내 피클 선택');
     var tagEl = $('#my-tag');
-    if (tagEl) tagEl.textContent = brain.tagline || '내 전략대로 아레나를 누벼요';
+    if (tagEl) {
+      tagEl.textContent = equipped
+        ? (brain.tagline || '내 전략대로 아레나를 누벼요')
+        : (myPickleId ? '내 피클에게 “지렁이 뇌 짜 줘!” 라고 말해 보세요' : '내 피클을 고르면 뇌와 전략이 여기에 나타나요');
+    }
     var statsEl = $('#my-stats');
     if (statsEl) {
       var st = brain.stats || {};
@@ -1075,7 +1254,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         var key = STAT_ORDER[k];
         if (typeof st[key] === 'number') parts.push('<span>' + STAT_LABELS[key] + '<b>' + Math.round(st[key]) + '</b></span>');
       }
-      statsEl.innerHTML = parts.length ? parts.join('') : '<span>능력치 불러오는 중…</span>';
+      statsEl.innerHTML = parts.length ? parts.join('') : '<span>' + (equipped ? '능력치 불러오는 중…' : '아직 뇌 없음') + '</span>';
     }
     var othersEl = $('#intro-others');
     if (othersEl) {
@@ -1141,12 +1320,12 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   var FOOD_COLORS = ['#ff3377', '#ffaa00', '#00e5ff', '#a855f7', '#10b981', '#f59e0b', '#ec4899'];
   // 본 게임(wormcandy)과 같은 스킨 팔레트 — 몸통 마디마다 번갈아 칠하는 캔디 줄무늬 색 + 눈동자 색
   var WORM_SKINS = [
-    { colors: ['#ff007f', '#00f0ff', '#ff007f', '#ffffff'], eye: '#00ffff' }, // 네온 캔디 (마음)
-    { colors: ['#ffcc00', '#222222', '#ffcc00', '#222222'], eye: '#ffdd00' }, // 달콤한 꿀벌 (치즈)
-    { colors: ['#9900ff', '#ff00aa', '#00ffcc', '#9900ff'], eye: '#ff00ee' }, // 사이버 바이올렛 (사랑)
+    { colors: ['#ff007f', '#00f0ff', '#ff007f', '#ffffff'], eye: '#00ffff' }, // 네온 캔디
+    { colors: ['#ffcc00', '#222222', '#ffcc00', '#222222'], eye: '#ffdd00' }, // 달콤한 꿀벌
+    { colors: ['#9900ff', '#ff00aa', '#00ffcc', '#9900ff'], eye: '#ff00ee' }, // 사이버 바이올렛
     { colors: ['#ff2a6d', '#05d9e8', '#01012b', '#00ff77'], eye: '#00ffaa' }, // 상큼 워터멜론
     { colors: ['#ffe600', '#ff8800', '#ffffff', '#ffe600'], eye: '#ffea00' }, // 골든 킹
-    { colors: ['#00ffff', '#0088ff', '#0022ff', '#ffffff'], eye: '#00ffff' }, // 아쿠아 마린 (기억)
+    { colors: ['#00ffff', '#0088ff', '#0022ff', '#ffffff'], eye: '#00ffff' }, // 아쿠아 마린
     { colors: ['#00f0a8', '#382212', '#00f0a8', '#ffffff'], eye: '#00f0a8' }, // 민트 초코
     { colors: ['#ff0055', '#ff9900', '#ffee00', '#00ff66', '#00ccff', '#aa00ff'], eye: '#ffffff' }, // 레인보우 오로라
     { colors: ['#ffffff', '#bbf2f6', '#38bdf8', '#818cf8', '#ffffff'], eye: '#38bdf8' }  // 다이아몬드 글래스
@@ -1223,7 +1402,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       for (var i = 0; i < list.length; i++) {
         if (normPickleId(list[i].pickleId) === id) return list[i];
       }
-      if (PICKLE_PRESETS[id]) return PICKLE_PRESETS[id];
     }
     return null;
   }
@@ -1436,7 +1614,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   // -------------------- 스냅샷 적용 --------------------
   function applyLive(d) {
     var nowPerf = performance.now();
-    // 스냅샷을 반영하기 전에 '지금 추적 중인 지렁이'를 기억해 둔다 (사망 5초 대기 판정용)
+    // 스냅샷을 반영하기 전에 '지금 추적 중인 지렁이'를 저장해 둔다 (사망 5초 대기 판정용)
     var trackedId = LIVE.cam.hold ? null : currentTrackedId();
     var trackedRec = trackedId ? LIVE.byId[trackedId] : null;
     var trackedAlive = recAlive(trackedRec);
@@ -1506,7 +1684,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         rec.missingAt = 0;
       }
     }
-    // 잠깐 목록에서 빠진 지렁이(사망 직후~재스폰)는 위치를 5초 기억해 추적이 끊기지 않게 한다
+    // 잠깐 목록에서 빠진 지렁이(사망 직후~재스폰)는 위치를 5초 동안 남겨 추적이 끊기지 않게 한다
     for (var id in LIVE.byId) {
       if (!Object.prototype.hasOwnProperty.call(LIVE.byId, id)) continue;
       var rr = LIVE.byId[id];
@@ -3042,13 +3220,14 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       var rgb = hexToRgb(colorMap[String(r.pickleId || '')] || '#facc15');
       var mode = styleName(r.brainMode);
       var rel = fmtRelative(r.lastPlayedAt);
+      var isMine = !!myPickleId && normPickleId(r.pickleId) === myPickleId;
       var meta = ['🧠 AI 피클', mode, fmtNum(r.matches) + '판'];
       if (rel) meta.push(rel);
-      html += '<li class="leader-row" style="animation-delay:' + Math.min(i * 40, 240) + 'ms">' +
+      html += '<li class="leader-row' + (isMine ? ' mine' : '') + '" style="animation-delay:' + Math.min(i * 40, 240) + 'ms">' +
         '<span class="rank' + (rank <= 3 ? ' r' + rank : '') + '">' + esc(rank) + '</span>' +
         '<div class="leader-main">' +
           '<div class="leader-name"><span class="brain-dot" style="--c-rgb:' + rgb + '"></span>' +
-            '<span class="nm">' + esc(r.brainName || r.pickleId || '이름 없는 지렁이') + '</span>' +
+            '<span class="nm">' + (isMine ? '★ ' : '') + esc(r.brainName || r.pickleId || '이름 없는 지렁이') + '</span>' +
             '<span class="ai-pill">🧠 AI</span></div>' +
           '<div class="leader-meta">' + esc(meta.join(' · ')) + '</div>' +
         '</div>' +
@@ -3059,6 +3238,388 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       '</li>';
     }
     list.innerHTML = html;
+  }
+
+  // ============================================================
+  // 장착된 뇌 구조 — 네온 다크 SVG 뇌 다이어그램 + 단계별 전략 카드
+  //  · 영역별 노드: 파밍·공격·생존·회피·부스트 + 중앙 종합(overall) 에 실제 숫자·색상
+  //  · phaseRules: 점수/시간 조건 + 성향 + 라벨을 단계 카드로 보여 준다
+  // ============================================================
+  var STYLE_META = {
+    balanced: { label: '밸런스', emoji: '⚖️', color: '#c084fc' },
+    hunter:   { label: '사냥꾼', emoji: '🎯', color: '#ff4d7d' },
+    survival: { label: '생존형', emoji: '🛡️', color: '#38bdf8' },
+    farming:  { label: '파밍형', emoji: '🌱', color: '#4ade80' }
+  };
+  var BRAIN_STATS = [
+    { key: 'farming',    label: '파밍',   color: '#4ade80', x: 104, y: 96 },
+    { key: 'aggression', label: '공격',   color: '#ff4d7d', x: 256, y: 96 },
+    { key: 'survival',   label: '생존',   color: '#38bdf8', x: 98,  y: 196 },
+    { key: 'evasion',    label: '회피',   color: '#c084fc', x: 262, y: 196 },
+    { key: 'boost',      label: '부스트', color: '#facc15', x: 180, y: 248 }
+  ];
+  // 귀여운 두 반구 뇌 실루엣 (viewBox 360×320) — 영역 노드는 이 위에 얹는다
+  var BRAIN_PATH = 'M180 54C164 38 132 40 118 62C94 52 68 68 66 94C44 104 38 134 54 154C42 176 58 204 84 208C92 230 126 240 148 228C158 240 202 240 212 228C234 240 268 230 276 208C302 204 318 176 306 154C322 134 316 104 294 94C292 68 266 52 242 62C228 40 196 38 180 54Z';
+  var BRAIN_FOLDS = [
+    'M180 58C172 82 188 102 180 122',
+    'M180 176C172 196 186 210 180 228',
+    'M132 76C116 84 110 100 120 114',
+    'M84 120C72 134 78 152 96 158',
+    'M100 186C90 200 102 214 120 214',
+    'M142 222C134 210 142 198 156 194',
+    'M228 76C244 84 250 100 240 114',
+    'M276 120C288 134 282 152 264 158',
+    'M260 186C270 200 258 214 240 214',
+    'M218 222C226 210 218 198 204 194'
+  ];
+
+  function statPct(v) {
+    var n = Number(v);
+    if (!isFinite(n)) n = 0;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }
+
+  function phaseRangeText(w) {
+    if (!w || typeof w !== 'object') return '전체 구간';
+    var parts = [];
+    var minS = w.minScore, maxS = w.maxScore;
+    if (minS != null || maxS != null) {
+      if (minS != null && maxS != null) parts.push(fmtNum(minS) + ' ~ ' + fmtNum(maxS) + '점');
+      else if (maxS != null) parts.push('0 ~ ' + fmtNum(maxS) + '점');
+      else parts.push(fmtNum(minS) + '점 이상');
+    }
+    if (w.minTier != null || w.maxTier != null) {
+      if (w.minTier != null && w.maxTier != null) parts.push('티어 ' + w.minTier + '~' + w.maxTier);
+      else if (w.maxTier != null) parts.push('티어 ' + w.maxTier + ' 미만');
+      else parts.push('티어 ' + w.minTier + ' 이상');
+    }
+    if (w.minTimeSec != null || w.maxTimeSec != null) {
+      if (w.minTimeSec != null && w.maxTimeSec != null) parts.push(w.minTimeSec + '~' + w.maxTimeSec + '초');
+      else if (w.maxTimeSec != null) parts.push(w.maxTimeSec + '초 미만');
+      else parts.push(w.minTimeSec + '초 이상');
+    }
+    return parts.length ? parts.join(' · ') : '전체 구간';
+  }
+
+  function brainSvgHtml(brain) {
+    var st = (brain && brain.stats) || {};
+    var cRGB = hexToRgb((brain && brain.colorHint) || '#f472b6');
+    var overall = statPct(st.overall);
+    var C1 = 2 * Math.PI * 19;   // 영역 노드 링 둘레
+    var C2 = 2 * Math.PI * 36;   // 중앙 종합 링 둘레
+    var washes = '', nodes = '', folds = '';
+    var i;
+    for (i = 0; i < BRAIN_STATS.length; i++) {
+      var s = BRAIN_STATS[i];
+      var v = statPct(st[s.key]);
+      washes += '<circle cx="' + s.x + '" cy="' + s.y + '" r="44" fill="' + s.color + '" opacity="' + (0.10 + v / 100 * 0.15).toFixed(2) + '" filter="url(#brainWash)"/>';
+      var arc = (C1 * v / 100).toFixed(1);
+      nodes += '<g class="bv-node" transform="translate(' + s.x + ' ' + s.y + ')">' +
+        '<circle r="29" fill="' + s.color + '" opacity="' + (0.10 + v / 100 * 0.14).toFixed(2) + '" filter="url(#brainWash)"/>' +
+        '<circle r="19" fill="#0b0924" stroke="rgba(255,255,255,.13)" stroke-width="4"/>' +
+        '<circle r="19" fill="none" stroke="' + s.color + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + arc + ' ' + C1.toFixed(1) + '" transform="rotate(-90)" filter="url(#brainSoft)"/>' +
+        '<text class="bv-val" x="0" y="6" text-anchor="middle" fill="' + s.color + '">' + v + '</text>' +
+        '<text class="bv-lbl" x="0" y="40" text-anchor="middle">' + esc(s.label) + '</text>' +
+      '</g>';
+    }
+    for (i = 0; i < BRAIN_FOLDS.length; i++) folds += '<path class="bv-fold" d="' + BRAIN_FOLDS[i] + '"/>';
+    var overallArc = (C2 * overall / 100).toFixed(1);
+    var aria = (brain.brainName || brain.pickleId || '내 피클') + ' 뇌 구조: 파밍 ' + statPct(st.farming) +
+      ', 공격 ' + statPct(st.aggression) + ', 생존 ' + statPct(st.survival) +
+      ', 회피 ' + statPct(st.evasion) + ', 부스트 ' + statPct(st.boost) + ', 종합 ' + overall;
+    return '<svg class="brainviz" viewBox="0 0 360 320" role="img" aria-label="' + esc(aria) + '">' +
+      '<defs>' +
+        '<radialGradient id="bvBg" cx="50%" cy="46%" r="58%"><stop offset="0%" stop-color="rgb(' + cRGB + ')" stop-opacity=".22"/><stop offset="100%" stop-color="#07061a" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="brainFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#241a63"/><stop offset="55%" stop-color="#151040"/><stop offset="100%" stop-color="#0b0924"/></linearGradient>' +
+        '<radialGradient id="bvCenterGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgb(' + cRGB + ')" stop-opacity=".4"/><stop offset="100%" stop-color="rgb(' + cRGB + ')" stop-opacity="0"/></radialGradient>' +
+        '<filter id="brainGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+        '<filter id="brainSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+        '<filter id="brainWash" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14"/></filter>' +
+      '</defs>' +
+      '<circle cx="180" cy="150" r="156" fill="url(#bvBg)"/>' +
+      '<g fill="#ffffff" opacity=".72"><circle cx="52" cy="42" r="2"/><circle cx="310" cy="38" r="1.6"/><circle cx="334" cy="236" r="1.8"/><circle cx="24" cy="206" r="1.4"/><circle cx="206" cy="20" r="1.3"/></g>' +
+      washes +
+      '<path class="bv-brain" d="' + BRAIN_PATH + '" fill="url(#brainFill)" stroke="rgb(' + cRGB + ')" stroke-width="2.6" filter="url(#brainGlow)"/>' +
+      folds +
+      '<g class="bv-center" transform="translate(180 148)">' +
+        '<circle r="54" fill="url(#bvCenterGlow)"/>' +
+        '<circle r="36" fill="#0b0924" stroke="rgba(255,255,255,.13)" stroke-width="5"/>' +
+        '<circle r="36" fill="none" stroke="rgb(' + cRGB + ')" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + overallArc + ' ' + C2.toFixed(1) + '" transform="rotate(-90)" filter="url(#brainSoft)"/>' +
+        '<text class="bv-center-val" x="0" y="3" text-anchor="middle">' + overall + '</text>' +
+        '<text class="bv-center-lbl" x="0" y="23" text-anchor="middle">종합</text>' +
+      '</g>' +
+      nodes +
+    '</svg>';
+  }
+
+  function brainEmptySvgHtml() {
+    return '<svg class="brain-empty-svg" viewBox="0 0 360 320" aria-hidden="true">' +
+      '<path d="' + BRAIN_PATH + '" fill="rgba(255,255,255,.03)" stroke="rgba(200,195,255,.40)" stroke-width="2.4" stroke-dasharray="7 8" stroke-linecap="round"/>' +
+      '<text x="180" y="172" text-anchor="middle" font-family="Jua, Pretendard, sans-serif" font-size="64" fill="rgba(200,195,255,.55)">?</text>' +
+    '</svg>';
+  }
+
+  function phasesHtml(brain) {
+    var list = Array.isArray(brain && brain.phases) ? brain.phases : [];
+    if (!list.length) return '';
+    var cards = '';
+    var n = Math.min(list.length, 6);
+    for (var i = 0; i < n; i++) {
+      var p = list[i] || {};
+      var meta = STYLE_META[p.style] || { label: styleName(p.style), emoji: '🧠', color: '#c084fc' };
+      var rgb = hexToRgb(meta.color);
+      cards += '<li class="phase-card" style="--p-rgb:' + rgb + '">' +
+        '<span class="phase-step">' + (i + 1) + '</span>' +
+        '<div class="phase-main">' +
+          '<div class="phase-range">' + esc(phaseRangeText(p.when)) + '</div>' +
+          '<div class="phase-label">' + esc(p.label || styleName(p.style)) + '</div>' +
+        '</div>' +
+        '<span class="phase-style">' + meta.emoji + ' ' + esc(meta.label) + '</span>' +
+      '</li>';
+    }
+    return '<div class="phase-block">' +
+      '<div class="phase-title">🧭 단계별 전략 카드 · <code>phaseRules</code> ' + esc(n) + '단계</div>' +
+      '<ol class="phase-list">' + cards + '</ol>' +
+    '</div>';
+  }
+
+  function renderBrainCard() {
+    var body = $('#mybrain-body');
+    var chip = $('#brain-chip');
+    var card = $('#mybrain-card');
+    var skillLink = $('#brain-skill-link');
+    if (!body) return;
+    var equipped = getEquippedBrain();
+    if (skillLink) skillLink.hidden = !!equipped;
+    if (!myPickleId) {
+      if (chip) chip.textContent = '내 피클 선택';
+      if (card) card.style.removeProperty('--c-rgb');
+      body.innerHTML = '<div class="empty-box"><span class="big">🧠</span>아직 <b>내 피클</b>이 정해지지 않았어요.<br>위에서 내 피클을 고르거나 주소에 <code>?pickleId=내ID</code> 를 붙여 주세요.</div>';
+      return;
+    }
+    if (!equipped) {
+      if (chip) chip.textContent = '뇌 미장착';
+      if (card) card.style.setProperty('--c-rgb', hexToRgb(hashColor(myPickleId)));
+      body.innerHTML = '<div class="brain-empty">' + brainEmptySvgHtml() +
+        '<b>' + esc(myPickleId) + ' 뇌가 아직 장착되지 않았어요</b>' +
+        '<p>내 피클에게 <em>“지렁이 뇌 짜 줘!”</em> 라고 말해 보세요.<br>피클이 <code>skill.md</code> 를 읽고 자기 지렁이 뇌를 만들어 출전해요.</p>' +
+      '</div>';
+      return;
+    }
+    var rgb = hexToRgb(equipped.colorHint || '#f472b6');
+    if (card) card.style.setProperty('--c-rgb', rgb);
+    if (chip) chip.textContent = '뇌 장착됨';
+    var meta = STYLE_META[equipped.strategyStyle] || { label: styleName(equipped.strategyStyle), emoji: '🧠', color: '#c084fc' };
+    body.innerHTML = '<div class="mybrain-head" style="--c-rgb:' + rgb + '">' +
+      '<span class="orb" aria-hidden="true"></span>' +
+      '<div class="mybrain-title">' +
+        '<div class="mybrain-name"><h3>' + esc(equipped.brainName || equipped.pickleId) + '</h3>' +
+          '<span class="style-chip">' + meta.emoji + ' ' + esc(meta.label) + '</span>' +
+          '<span class="mybrain-id">pickleId · ' + esc(equipped.pickleId) + '</span></div>' +
+        (equipped.tagline ? '<p class="mybrain-tag">' + esc(equipped.tagline) + '</p>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="brainviz-wrap" style="--c-rgb:' + rgb + '">' + brainSvgHtml(equipped) + '</div>' +
+    phasesHtml(equipped);
+  }
+
+  // ============================================================
+  // 내 피클 선택 — GET /api/brains 목록(api/load.brains) + 직접 입력 + ?pickleId=
+  // ============================================================
+  function populatePickleSelect() {
+    var sel = $('#pickle-select');
+    if (!sel) return;
+    var brains = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
+    var html = '', seen = {}, hasMine = false;
+    if (!myPickleId) html += '<option value="" disabled selected>내 피클 선택…</option>';
+    for (var i = 0; i < brains.length; i++) {
+      var id = normPickleId(brains[i] && brains[i].pickleId);
+      if (!id || seen[id]) continue;
+      seen[id] = 1;
+      if (id === myPickleId) hasMine = true;
+      var nm = (brains[i] && brains[i].brainName) || id;
+      html += '<option value="' + esc(id) + '"' + (id === myPickleId ? ' selected' : '') + '>' + esc(nm) + ' (' + esc(id) + ')</option>';
+    }
+    if (myPickleId && !hasMine) {
+      html = '<option value="' + esc(myPickleId) + '" selected>' + esc(myPickleId) + ' (뇌 미장착)</option>' + html;
+    }
+    html += '<option value="__custom__">✏️ 직접 입력…</option>';
+    sel.innerHTML = html;
+    if (myPickleId) sel.value = myPickleId;
+  }
+
+  function setMyPickleId(pid, opts) {
+    var id = validPickleId(pid);
+    opts = opts || {};
+    if (id === myPickleId && !opts.force) { populatePickleSelect(); return; }
+    myPickleId = id;
+    if (opts.persist !== false) storePickleId(id);
+    populatePickleSelect();
+    syncPlayLink();
+    renderBrainCard();
+    updateIntroInfo();
+    loadDeaths();
+    if (LIVE && LIVE.running) updateLiveStatus();
+  }
+
+  function bindPicklePicker() {
+    var sel = $('#pickle-select');
+    var customBtn = $('#pickle-custom-btn');
+    var customRow = $('#pickle-custom-row');
+    var input = $('#pickle-input');
+    var apply = $('#pickle-apply');
+    if (sel) {
+      sel.addEventListener('change', function () {
+        if (sel.value === '__custom__') {
+          if (customRow) customRow.hidden = false;
+          if (input) { input.value = myPickleId || ''; try { input.focus(); } catch (e) {} }
+          sel.value = myPickleId || '';   // 직접 입력하는 동안에는 이전 선택 유지
+          return;
+        }
+        if (customRow) customRow.hidden = true;
+        setMyPickleId(sel.value, { persist: true });
+      });
+    }
+    if (customBtn && customRow) {
+      customBtn.addEventListener('click', function () {
+        customRow.hidden = !customRow.hidden;
+        if (!customRow.hidden && input) { input.value = myPickleId || ''; try { input.focus(); } catch (e) {} }
+      });
+    }
+    function applyCustom() {
+      var id = validPickleId(input ? input.value : '');
+      if (!id) { showToast('pickleId 는 영문 소문자·숫자·_·- 2~32자로 적어 주세요'); return; }
+      if (customRow) customRow.hidden = true;
+      setMyPickleId(id, { persist: true });
+      showToast('내 피클을 ' + id + ' 로 정했어요');
+    }
+    if (apply) apply.addEventListener('click', applyCustom);
+    if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyCustom(); } });
+  }
+
+  // ============================================================
+  // 내 피클 최근 사망 기록 — 백엔드 api/deaths?pickleId=<id> → 게임 GET /api/deaths
+  // ============================================================
+  var DEATHLOG = { reqId: 0, pickleId: '', ok: false, loading: false, error: '', list: [], summary: null, rank: null, bestScore: null };
+  var deathsLoadedOnce = false;
+
+  function fmtAgoMs(ms) {
+    if (!ms) return '';
+    var diff = Date.now() - Number(ms);
+    if (!isFinite(diff)) return '';
+    if (diff < 60000) return '방금 전';
+    var min = Math.floor(diff / 60000);
+    if (min < 60) return min + '분 전';
+    var hr = Math.floor(min / 60);
+    if (hr < 24) return hr + '시간 전';
+    return Math.floor(hr / 24) + '일 전';
+  }
+
+  function loadDeaths() {
+    var pid = myPickleId;
+    var reqId = ++DEATHLOG.reqId;
+    if (DEATHLOG.pickleId !== pid) {
+      DEATHLOG.pickleId = pid;
+      DEATHLOG.list = [];
+      DEATHLOG.summary = null;
+      DEATHLOG.rank = null;
+      DEATHLOG.bestScore = null;
+      DEATHLOG.ok = false;
+      DEATHLOG.error = '';
+    }
+    if (!pid) {
+      DEATHLOG.loading = false;
+      renderDeaths();
+      return;
+    }
+    DEATHLOG.loading = true;
+    renderDeaths();
+    fetch('api/deaths?pickleId=' + encodeURIComponent(pid) + '&limit=8', { cache: 'no-store' })
+      .then(function (res) { return res.json(); })
+      .then(function (d) {
+        if (reqId !== DEATHLOG.reqId) return;
+        DEATHLOG.loading = false;
+        if (!d || d.ok === false) {
+          DEATHLOG.ok = false;
+          DEATHLOG.error = (d && d.error) || '불러오기 실패';
+          DEATHLOG.list = [];
+          DEATHLOG.summary = null;
+        } else {
+          DEATHLOG.ok = true;
+          DEATHLOG.error = '';
+          DEATHLOG.list = Array.isArray(d.deaths) ? d.deaths : [];
+          DEATHLOG.summary = d.summary || null;
+          DEATHLOG.rank = (d.rank != null) ? d.rank : (DEATHLOG.summary && DEATHLOG.summary.rank != null ? DEATHLOG.summary.rank : null);
+          DEATHLOG.bestScore = (d.bestScore != null) ? d.bestScore : (DEATHLOG.summary && DEATHLOG.summary.bestScore != null ? DEATHLOG.summary.bestScore : null);
+        }
+        renderDeaths();
+      })
+      .catch(function () {
+        if (reqId !== DEATHLOG.reqId) return;
+        DEATHLOG.loading = false;
+        DEATHLOG.ok = false;
+        DEATHLOG.error = '연결 실패';
+        DEATHLOG.list = [];
+        DEATHLOG.summary = null;
+        renderDeaths();
+      });
+  }
+
+  function renderDeaths() {
+    var body = $('#deathlog-body');
+    var count = $('#deathlog-count');
+    if (!body) return;
+    if (!myPickleId) {
+      if (count) count.textContent = '내 피클 —';
+      body.innerHTML = '<div class="empty-box"><span class="big">🪦</span>내 피클을 고르면 최근 사망 기록을 여기에 보여 드려요.</div>';
+      return;
+    }
+    if (DEATHLOG.loading && DEATHLOG.pickleId === myPickleId && !DEATHLOG.list.length) {
+      if (count) count.textContent = '불러오는 중…';
+      body.innerHTML = '<div class="empty-box">최근 사망 기록을 불러오는 중…</div>';
+      return;
+    }
+    if (!DEATHLOG.ok && DEATHLOG.error) {
+      if (count) count.textContent = '기록 없음';
+      body.innerHTML = '<div class="empty-box"><span class="big">🪦</span>사망 기록을 불러오지 못했어요.<br><small>잠시 뒤 새로고침을 눌러 주세요.</small></div>';
+      return;
+    }
+    var list = DEATHLOG.list || [];
+    var sum = DEATHLOG.summary;
+    if (count) count.textContent = list.length ? ('최근 ' + list.length + '건') : '기록 0건';
+    var html = '';
+    if (sum || DEATHLOG.rank != null || DEATHLOG.bestScore != null) {
+      html += '<div class="deathlog-summary">';
+      if (DEATHLOG.rank != null) html += '<span>순위<b>' + esc(DEATHLOG.rank) + '위</b></span>';
+      if (DEATHLOG.bestScore != null) html += '<span>최고 점수<b>' + esc(fmtNum(DEATHLOG.bestScore)) + '점</b></span>';
+      if (sum && sum.matches != null) html += '<span>출전<b>' + esc(fmtNum(sum.matches)) + '판</b></span>';
+      if (sum && sum.avgSurvivalSec != null) html += '<span>평균 생존<b>' + esc(fmtSurvival(sum.avgSurvivalSec)) + '</b></span>';
+      html += '</div>';
+    }
+    if (!list.length) {
+      html += '<div class="empty-box"><span class="big">🪦</span>아직 사망 기록이 없어요.<br>' + esc(myPickleId) + ' 뇌로 10판 출전해 보세요!</div>';
+      body.innerHTML = html;
+      return;
+    }
+    html += '<ul class="death-list">';
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i] || {};
+      var killer = d.killedByLabel || d.killedBy || '';
+      if (d.deathCause === 'wall' && !killer) killer = '외곽 벽';
+      var line1 = '';
+      if (d.roundId != null) line1 += '<span class="death-round">ROUND #' + esc(d.roundId) + '</span>';
+      line1 += '<b>' + esc(fmtNum(d.score)) + '점</b>';
+      line1 += '<span>⚔️ ' + esc(fmtNum(d.kills)) + '킬</span>';
+      line1 += '<span>⏱ ' + esc(fmtSurvival(d.survivalSec)) + '</span>';
+      var ago = fmtAgoMs(d.diedAt);
+      if (ago) line1 += '<span>' + esc(ago) + '</span>';
+      var line2 = '<span class="dc-cause">💥 ' + esc(deathCauseText(d)) + '</span>';
+      if (killer) line2 += '<span class="dc-killer">→ ' + esc(killer) + '</span>';
+      html += '<li class="death-item"><div class="death-line1">' + line1 + '</div>' +
+        '<div class="death-line2">' + line2 + '</div></li>';
+    }
+    html += '</ul>';
+    body.innerHTML = html;
   }
 
   function setUpdated(ts) {
@@ -3078,13 +3639,18 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var errBox = $('#data-error');
     if (data.ok === false) {
       if (errBox) errBox.hidden = false;
+      populatePickleSelect();
+      renderBrainCard();
       return;
     }
     if (errBox) errBox.hidden = true;
     var brains = Array.isArray(data.brains) ? data.brains : [];
     var leaders = Array.isArray(data.leaderboard) ? data.leaderboard : [];
     renderLeaderboard(leaders, brains);
+    populatePickleSelect();
+    renderBrainCard();
     updateIntroInfo();
+    if (!deathsLoadedOnce) { deathsLoadedOnce = true; loadDeaths(); }
   }
 
   function refreshQuiet() {
@@ -3098,6 +3664,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       .then(function (data) {
         if (!data || data.ok === false) throw new Error('bad');
         render(data);
+        if (myPickleId) loadDeaths();
         setUpdated(data.fetchedAt || Date.now());
       })
       .catch(function () {
@@ -3119,6 +3686,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         liveOk = true;
         lastLive = Date.now();
         render(data);
+        if (myPickleId) loadDeaths();
         setUpdated(data.fetchedAt || Date.now());
         showToast('새로고침 완료!');
       })
@@ -3137,10 +3705,25 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 
   function bindMain() {
     syncPlayLink();
+    bindPicklePicker();
+    populatePickleSelect();
+    renderBrainCard();
+    renderDeaths();
     introEl = $('#intro');
     introCanvas = $('#intro-canvas');
     introCtx = introCanvas ? introCanvas.getContext('2d') : null;
     bindIntro();
+
+    // 뇌가 아직 없으면 출전 버튼을 눌러도 게임이 '뇌를 찾을 수 없어요' 를 띄우니, 여기서 먼저 안내해요.
+    var playLink = $('#play-link');
+    if (playLink) {
+      playLink.addEventListener('click', function (e) {
+        if (!getEquippedBrain()) {
+          e.preventDefault();
+          showToast(myPickleId ? '아직 뇌가 없어요 — 내 피클에게 “지렁이 뇌 짜 줘!” 라고 말해 보세요' : '먼저 내 피클을 골라 주세요');
+        }
+      });
+    }
 
     var skip = $('#skip-intro');
     if (skip) {
@@ -3190,6 +3773,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         LIVE.lastApplyAt = 0;
         if (LIVE.running) scheduleLivePoll(0);
         if (introState.done && liveOk && Date.now() - lastLive > 12000) refreshQuiet();
+        else if (introState.done && myPickleId) loadDeaths();
       }
     });
 

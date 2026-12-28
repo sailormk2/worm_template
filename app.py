@@ -1,8 +1,8 @@
-"""WORM CANDY 피클 뇌 아레나 — 공개 관전·랭킹 보드 백엔드.
+"""웜 캔디 아레나 — 공개 관전·랭킹·뇌 구조·사망 기록 보드 백엔드 (공용 템플릿).
 
 미니앱 페이지는 바깥 인터넷에 바로 닿지 못하므로, 여기서 game.haruya.cloud 의
-읽기 전용 공개 API(/api/brains, /api/ai-leaderboard, /api/live)를 대신 읽어 정리해서 넘겨준다.
-쓰기(뇌 제출)는 하지 않고, 토큰·개인정보·민감정보는 다루지 않는다.
+읽기 전용 공개 API(/api/brains, /api/ai-leaderboard, /api/live, /api/deaths)를 대신 읽어
+정리해서 넘겨준다. 쓰기(뇌 제출)는 하지 않고, 토큰·개인정보·민감정보는 다루지 않는다.
 
 - /api/load, /api/refresh : 뇌 목록·능력치·AI 리더보드 (20초 캐시)
 - /api/live              : 관전 캔버스 v2용 실시간 스냅샷 (0.18초 파일 캐시 + 짧은 지연 비차단 백그라운드 갱신)
@@ -15,6 +15,9 @@
                             · coins ≤ 80개 ([x, y, value]) · powerups ≤ 40개 ([x, y, type])
                             · recentDeaths ≤ 8건 (killerKind · killerSegments · killerScore ·
                               killerTier · killedByLabel · roundId · atSec 포함)
+- /api/deaths?pickleId=<id> : 내 피클의 최근 사망 기록 (게임 서버 /api/deaths, 실패 시 /api/stats/deaths).
+                            pickleId 는 [a-z0-9_-] 2~32자만 허용하고, 응답은 summary · deaths ≤ 20건으로 정리한다.
+                            (6초 파일 캐시, 게임 서버가 잠깐 안 될 때는 마지막으로 받은 기록을 그대로 돌려준다)
                             · 응답은 요청이 gzip 을 받을 수 있으면 gzip(≥1KB)으로 압축해 보낸다.
 """
 import gzip
@@ -23,6 +26,7 @@ import os
 import re
 import threading
 import time
+from urllib.parse import urlencode
 
 import requests
 from flask import Flask, jsonify, request, send_from_directory
@@ -76,8 +80,14 @@ LIVE_MAX_POWERUPS = 40
 LIVE_RECENT_DEATHS = 8
 LIVE_MAX_FOOD_CODE = 83  # 6 + 7 * (5 + 6 * 1)
 LIVE_JSON_PATHS = ("/api/load", "/api/refresh", "/api/live")
+JSON_GZIP_PATHS = LIVE_JSON_PATHS + ("/api/deaths",)
+
+DEATHS_CACHE_TTL = 6      # 초 — 사망 기록 파일 캐시
+DEATHS_FETCH_LIMIT = 20   # 게임 서버에서 받아 둘 최대 사망 기록 수
+DEATHS_MAX_LIMIT = 20     # 페이지에 돌려줄 최대 사망 기록 수
 
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_PICKLE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
 _PLAYER_KINDS = ("pickle", "npc", "human", "ai")
 
 
@@ -92,6 +102,10 @@ def _cache_path():
 
 def _live_cache_path():
     return os.path.join(_data_dir(), "live.json")
+
+
+def _deaths_cache_path(pickle_id):
+    return os.path.join(_data_dir(), "deaths-%s.json" % pickle_id)
 
 
 def _read_json_file(path):
@@ -159,9 +173,10 @@ def _norm_brain(b):
     clean_stats = {}
     for k in STAT_KEYS:
         try:
-            clean_stats[k] = int(round(float(stats.get(k, 0))))
+            v = int(round(float(stats.get(k, 0))))
         except Exception:
-            clean_stats[k] = 0
+            v = 0
+        clean_stats[k] = max(0, min(100, v))
     phases = []
     for p in (b.get("phaseRules") or [])[:6]:
         if isinstance(p, dict):
@@ -461,6 +476,74 @@ def _norm_death(d):
     }
 
 
+# =====================================================================
+# 내 피클 최근 사망 기록 (/api/deaths?pickleId=<id>)
+# =====================================================================
+
+def _clean_pickle_id(v):
+    """게임의 pickleId 규칙과 같은 [a-z0-9_-] 2~32자만 허용한다 (파일 이름·쿼리 주입 방지)."""
+    s = str(v or "").strip().lower().lstrip("@")
+    return s if _PICKLE_ID_RE.match(s) else ""
+
+
+def _norm_death_summary(s):
+    if not isinstance(s, dict):
+        return None
+    return {
+        "pickleId": _opt_text(s.get("pickleId"), 40) or "",
+        "brainName": _opt_text(s.get("brainName"), 24) or "",
+        "brainMode": _opt_text(s.get("brainMode"), 16) or "",
+        "rank": _opt_int(s.get("rank")),
+        "matches": _int(s.get("matches")),
+        "bestScore": _int(s.get("bestScore")),
+        "bestSurvivalSec": _int(s.get("bestSurvivalSec")),
+        "avgSurvivalSec": _int(s.get("avgSurvivalSec")),
+        "totalScore": _int(s.get("totalScore")),
+        "lastPlayedAt": _opt_text(s.get("lastPlayedAt"), 32),
+    }
+
+
+def _norm_deaths_payload(raw, pickle_id):
+    deaths = []
+    for d in raw.get("deaths") or []:
+        if isinstance(d, dict):
+            deaths.append(_norm_death(d))
+        if len(deaths) >= DEATHS_FETCH_LIMIT:
+            break
+    return {
+        "ok": True,
+        "pickleId": pickle_id,
+        "alias": _opt_text(raw.get("alias"), 32),
+        "count": _int(raw.get("count"), len(deaths)),
+        "rank": _opt_int(raw.get("rank")),
+        "bestScore": _int(raw.get("bestScore")),
+        "summary": _norm_death_summary(raw.get("summary")),
+        "deaths": deaths,
+    }
+
+
+def _slice_deaths(data, limit):
+    out = dict(data)
+    deaths = data.get("deaths") if isinstance(data.get("deaths"), list) else []
+    out["deaths"] = deaths[:limit]
+    out["count"] = len(out["deaths"])
+    return out
+
+
+def _fetch_deaths(pickle_id):
+    qs = urlencode({"pickleId": pickle_id, "limit": DEATHS_FETCH_LIMIT})
+    last = None
+    for path in ("/api/deaths", "/api/stats/deaths"):
+        try:
+            raw = _get_json(GAME_BASE + path + "?" + qs)
+            if isinstance(raw, dict) and raw.get("ok") is True and isinstance(raw.get("deaths"), list):
+                return _norm_deaths_payload(raw, pickle_id)
+            last = Exception("bad_deaths_payload")
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last or Exception("deaths_fetch_failed")
+
+
 def _norm_live(raw):
     mode = _opt_text(raw.get("mode"), 12) or "ws"
     arena_in = raw.get("arena") if isinstance(raw.get("arena"), dict) else {}
@@ -605,6 +688,40 @@ def _start_live_refresh(now=None):
         return False
 
 
+@app.get("/api/deaths")
+def deaths():
+    pickle_id = _clean_pickle_id(request.args.get("pickleId") or request.args.get("pickle") or "")
+    if not pickle_id:
+        return jsonify({"ok": False, "error": "invalid_pickle_id", "deaths": []}), 400
+    try:
+        limit = int(request.args.get("limit") or 10)
+    except Exception:  # noqa: BLE001
+        limit = 10
+    limit = max(1, min(DEATHS_MAX_LIMIT, limit))
+    path = _deaths_cache_path(pickle_id)
+    cached = _read_json_file(path)
+    data = cached.get("data") if isinstance(cached, dict) else None
+    age = (time.time() - float(cached.get("_fetchedAt") or 0)) if isinstance(cached, dict) else -1
+    if isinstance(data, dict) and 0 <= age < DEATHS_CACHE_TTL:
+        return jsonify(_slice_deaths(data, limit))
+    try:
+        fresh = _fetch_deaths(pickle_id)
+        _write_json_file(path, {"_fetchedAt": time.time(), "data": fresh})
+        return jsonify(_slice_deaths(fresh, limit))
+    except Exception:  # noqa: BLE001
+        if isinstance(data, dict):
+            # 게임 서버가 잠깐 안 될 때는 마지막으로 받은 내 사망 기록을 그대로 보여 준다
+            out = _slice_deaths(data, limit)
+            out["stale"] = True
+            return jsonify(out)
+        return jsonify({
+            "ok": False,
+            "error": "게임 서버에서 사망 기록을 불러오지 못했어요",
+            "pickleId": pickle_id,
+            "deaths": [],
+        })
+
+
 @app.get("/api/live")
 def live():
     now = time.time()
@@ -638,7 +755,7 @@ def _accepts_gzip():
 
 @app.after_request
 def _compress_json(resp):
-    if request.path not in LIVE_JSON_PATHS:
+    if request.path not in JSON_GZIP_PATHS:
         return resp
     if resp.mimetype != "application/json":
         return resp
