@@ -2,21 +2,35 @@
 
 미니앱 페이지는 바깥 인터넷에 바로 닿지 못하므로, 여기서 game.haruya.cloud 의
 읽기 전용 공개 API(/api/brains, /api/ai-leaderboard, /api/live)를 대신 읽어 정리해서 넘겨준다.
-쓰기(뇌 제출)는 하지 않는다.
+쓰기(뇌 제출)는 하지 않고, 토큰·개인정보·민감정보는 다루지 않는다.
 
 - /api/load, /api/refresh : 뇌 목록·능력치·AI 리더보드 (20초 캐시)
-- /api/live              : 관전 캔버스용 실시간 스냅샷 (아주 짧은 파일 캐시 — 백엔드는 요청마다 새로 뜬다)
+- /api/live              : 관전 캔버스 v2용 실시간 스냅샷 (0.18초 파일 캐시)
                             게임 서버의 /api/live(실패 시 게이트웨이 별칭 /api/stats/live)를 읽어
-                            세그먼트를 솎아내고(≤96개/마리) 응답 크기를 192KB 아래로 묶는다.
+                            mode · round · arena · players · foods · coins · powerups · recentDeaths 를
+                            안전하게 정규화한다.
+                            · players ≤ 60마리, 세그먼트 ≤ 32개/마리 ({x, y})
+                            · foods ≤ 1500개 ([x, y, code], code = colorIdx + 7*(typeIdx + 6*isBig),
+                              colorIdx 0~6 = 7색 팔레트, typeIdx 0~5 = donut/cupcake/candy/cookie/jelly/star)
+                            · coins ≤ 80개 ([x, y, value]) · powerups ≤ 40개 ([x, y, type])
+                            · recentDeaths ≤ 8건 (killerKind · killerSegments · killerScore ·
+                              killerTier · killedByLabel · roundId · atSec 포함)
+                            · 응답은 요청이 gzip 을 받을 수 있으면 gzip(≥1KB)으로 압축해 보낸다.
 """
+import gzip
 import json
 import os
+import re
 import time
 
 import requests
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request, send_from_directory
 
 app = Flask(__name__)
+try:  # UTF-8 한글을 그대로 내보낸다 (Flask 3 의 json provider)
+    app.json.ensure_ascii = False
+except Exception:  # noqa: BLE001
+    pass
 
 GAME_BASE = os.environ.get("GAME_BASE", "https://game.haruya.cloud").rstrip("/")
 CACHE_TTL = 20          # 초 — 이 안에 다시 부르면 캐시 사용
@@ -24,7 +38,8 @@ FORCE_MIN_INTERVAL = 5  # 초 — 새로고침 연타로 게임 서버를 긁지
 TIMEOUT = 6
 LIVE_TIMEOUT = 3        # 초 — 관전 스냅샷은 빠르게 포기
 LIVE_CACHE_TTL = 0.18   # 초 — 겹쳐 들어온 관전 요청이 같은 스냅샷을 쓰도록 하는 파일 캐시
-UA = {"User-Agent": "worm-template-miniapp/1.0"}
+GZIP_MIN_BYTES = 1024   # 이보다 작으면 압축하지 않는다
+UA = {"User-Agent": "worm-template-miniapp/1.0", "Accept-Encoding": "gzip"}
 
 STAT_KEYS = ("aggression", "survival", "farming", "evasion", "boost", "overall")
 
@@ -38,9 +53,17 @@ DEFAULT_ARENA = {
     "centerY": 5200,
     "foodTarget": 1400,
 }
-LIVE_MAX_PLAYERS = 24
-LIVE_MAX_SEGMENTS = 96
+LIVE_MAX_PLAYERS = 60
+LIVE_MAX_SEGMENTS = 32
+LIVE_MAX_FOODS = 1500
+LIVE_MAX_COINS = 80
+LIVE_MAX_POWERUPS = 40
 LIVE_RECENT_DEATHS = 8
+LIVE_MAX_FOOD_CODE = 83  # 6 + 7 * (5 + 6 * 1)
+LIVE_JSON_PATHS = ("/api/load", "/api/refresh", "/api/live")
+
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_PLAYER_KINDS = ("pickle", "npc", "human", "ai")
 
 
 def _data_dir():
@@ -91,9 +114,17 @@ def _write_live_cache(payload):
     _write_json_file(_live_cache_path(), payload)
 
 
+def _is_json_response(r):
+    ctype = (r.headers.get("Content-Type") or "").lower()
+    return "json" in ctype
+
+
 def _get_json(url, timeout=TIMEOUT):
+    """JSON 응답만 받아들인다. 게이트웨이가 모르는 경로에 HTML 을 200 으로 돌려줘도 걸러낸다."""
     r = requests.get(url, timeout=timeout, headers=UA)
     r.raise_for_status()
+    if not _is_json_response(r):
+        raise ValueError("non_json_response")
     return r.json()
 
 
@@ -202,8 +233,28 @@ def _num(v, default=0):
         return default
 
 
+def _finite(v):
+    """숫자로 읽을 수 있고 유한한 값이면 float, 아니면 None."""
+    try:
+        f = float(v)
+    except Exception:
+        return None
+    if f != f or f in (float("inf"), float("-inf")):
+        return None
+    return f
+
+
 def _int(v, default=0):
     return int(round(_num(v, default)))
+
+
+def _opt_int(v):
+    if v is None:
+        return None
+    f = _finite(v)
+    if f is None:
+        return None
+    return int(round(f))
 
 
 def _opt_text(v, limit=24):
@@ -213,17 +264,22 @@ def _opt_text(v, limit=24):
     return s[:limit] if s else None
 
 
+def _opt_color(v):
+    s = str(v or "").strip()
+    return s if _HEX_COLOR_RE.match(s) else None
+
+
 def _downsample_segments(segs, max_n):
     clean = []
     if isinstance(segs, list):
         for s in segs:
             if not isinstance(s, dict):
                 continue
-            clean.append({
-                "x": _int(s.get("x")),
-                "y": _int(s.get("y")),
-                "radius": max(1, _int(s.get("radius"), 18)),
-            })
+            x = _finite(s.get("x"))
+            y = _finite(s.get("y"))
+            if x is None or y is None:
+                continue
+            clean.append({"x": int(round(x)), "y": int(round(y))})
     n = len(clean)
     if n <= max_n:
         return clean
@@ -235,25 +291,128 @@ def _downsample_segments(segs, max_n):
 
 
 def _norm_live_player(p):
+    is_ai = bool(p.get("isAI"))
+    pickle_id = _opt_text(p.get("pickleId"), 40)
+    kind = _opt_text(p.get("kind"), 12)
+    if kind not in _PLAYER_KINDS:
+        if is_ai:
+            kind = "pickle" if pickle_id else "ai"
+        elif str(p.get("id") or "").startswith("arena:npc:"):
+            kind = "npc"
+        else:
+            kind = "human"
     return {
-        "id": str(p.get("id") or "")[:40],
+        "id": str(p.get("id") or "")[:48],
         "name": str(p.get("name") or "")[:24],
+        "kind": kind,
         "x": _int(p.get("x")),
         "y": _int(p.get("y")),
         "angle": round(_num(p.get("angle")), 3),
+        "tier": max(1, min(15, _int(p.get("tier"), 1))),
+        "radius": max(4, min(80, _int(p.get("radius"), 13))),
+        "colorHint": _opt_color(p.get("colorHint")),
         "score": _int(p.get("score")),
         "kills": _int(p.get("kills")),
         "isBoosting": bool(p.get("isBoosting")),
         "dead": bool(p.get("dead")),
         "skinIndex": _int(p.get("skinIndex")),
-        "isAI": bool(p.get("isAI")),
-        "pickleId": _opt_text(p.get("pickleId"), 40),
+        "isAI": is_ai,
+        "pickleId": pickle_id,
         "brainName": _opt_text(p.get("brainName"), 24),
         "brainMode": _opt_text(p.get("brainMode"), 16),
         "deathCause": _opt_text(p.get("deathCause"), 16),
         "killedBy": _opt_text(p.get("killedBy"), 24),
-        "killedById": _opt_text(p.get("killedById"), 40),
+        "killedByLabel": _opt_text(p.get("killedByLabel"), 48),
         "segments": _downsample_segments(p.get("segments"), LIVE_MAX_SEGMENTS),
+    }
+
+
+def _norm_foods(raw, limit=LIVE_MAX_FOODS):
+    """먹이 [x, y, code] — code = colorIdx + 7*(typeIdx + 6*isBig), 0~83."""
+    out = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw:
+        if len(out) >= limit:
+            break
+        if not isinstance(item, (list, tuple)) or len(item) < 3:
+            continue
+        x = _finite(item[0])
+        y = _finite(item[1])
+        code = _finite(item[2])
+        if x is None or y is None or code is None:
+            continue
+        c = int(round(code))
+        if c < 0:
+            c = 0
+        elif c > LIVE_MAX_FOOD_CODE:
+            c = LIVE_MAX_FOOD_CODE
+        out.append([int(round(x)), int(round(y)), c])
+    return out
+
+
+def _norm_coins(raw, limit=LIVE_MAX_COINS):
+    """코인 [x, y, value]."""
+    out = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw:
+        if len(out) >= limit:
+            break
+        if not isinstance(item, (list, tuple)) or len(item) < 3:
+            continue
+        x = _finite(item[0])
+        y = _finite(item[1])
+        if x is None or y is None:
+            continue
+        val = _finite(item[2])
+        v = int(round(val)) if val is not None else 1
+        out.append([int(round(x)), int(round(y)), max(1, min(999, v))])
+    return out
+
+
+def _norm_powerups(raw, limit=LIVE_MAX_POWERUPS):
+    """파워업 [x, y, type]."""
+    out = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw:
+        if len(out) >= limit:
+            break
+        if not isinstance(item, (list, tuple)) or len(item) < 3:
+            continue
+        x = _finite(item[0])
+        y = _finite(item[1])
+        if x is None or y is None:
+            continue
+        typ = _opt_text(item[2], 16) or "mystery"
+        out.append([int(round(x)), int(round(y)), typ])
+    return out
+
+
+def _norm_round(r):
+    if not isinstance(r, dict):
+        return None
+    participants = []
+    for p in (r.get("participants") or [])[:16]:
+        if not isinstance(p, dict):
+            continue
+        participants.append({
+            "pickleId": _opt_text(p.get("pickleId"), 40) or "",
+            "name": _opt_text(p.get("name"), 24) or "",
+            "colorHint": _opt_color(p.get("colorHint")) or "#f472b6",
+        })
+    phase = _opt_text(r.get("phase"), 16) or "running"
+    return {
+        "id": _int(r.get("id")),
+        "phase": phase,
+        "startedAt": _int(r.get("startedAt")),
+        "endsAt": _int(r.get("endsAt")),
+        "elapsedSec": round(_num(r.get("elapsedSec")), 1),
+        "durationSec": _int(r.get("durationSec"), 120),
+        "intermissionSec": _int(r.get("intermissionSec"), 5),
+        "nextRoundId": _int(r.get("nextRoundId")),
+        "participants": participants,
     }
 
 
@@ -272,12 +431,23 @@ def _norm_death(d):
         "deathCause": str(d.get("deathCause") or "unknown")[:16],
         "causeSource": str(d.get("causeSource") or "server-inferred")[:20],
         "killedBy": _opt_text(d.get("killedBy"), 24),
-        "killedById": _opt_text(d.get("killedById"), 40),
         "killedByPickleId": _opt_text(d.get("killedByPickleId"), 40),
+        "killerKind": _opt_text(d.get("killerKind"), 12),
+        "killerSegments": _int(d.get("killerSegments")),
+        "killerScore": _int(d.get("killerScore")),
+        "killerTier": _int(d.get("killerTier")),
+        # /api/live 의 recentDeaths 는 killerLabel, 아레나 players 는 killedByLabel 이름을 쓴다 — 둘 다 받아 하나로 맞춘다
+        "killedByLabel": _opt_text(d.get("killedByLabel") or d.get("killerLabel"), 48),
+        "roundId": _opt_int(d.get("roundId")),
+        "replayId": _opt_int(d.get("replayId")),
+        "atSec": _opt_int(d.get("atSec")),
+        "x": _int(d.get("x")),
+        "y": _int(d.get("y")),
     }
 
 
 def _norm_live(raw):
+    mode = _opt_text(raw.get("mode"), 12) or "ws"
     arena_in = raw.get("arena") if isinstance(raw.get("arena"), dict) else {}
     arena = {}
     for k, dv in DEFAULT_ARENA.items():
@@ -300,13 +470,24 @@ def _norm_live(raw):
         if len(deaths) >= LIVE_RECENT_DEATHS:
             break
 
-    return {
+    out = {
         "ok": True,
         "ts": _int(raw.get("ts"), int(time.time() * 1000)),
+        "mode": mode,
         "arena": arena,
         "players": players,
+        "foods": _norm_foods(raw.get("foods")),
+        "coins": _norm_coins(raw.get("coins")),
+        "powerups": _norm_powerups(raw.get("powerups")),
         "recentDeaths": deaths,
     }
+    round_in = _norm_round(raw.get("round"))
+    if round_in is not None:
+        out["round"] = round_in
+    online = _opt_int(raw.get("onlineHumans"))
+    if online is not None:
+        out["onlineHumans"] = online
+    return out
 
 
 def _fetch_live():
@@ -320,6 +501,27 @@ def _fetch_live():
         except Exception as exc:  # noqa: BLE001
             last = exc
     raise last or Exception("live_fetch_failed")
+
+
+def _empty_live(now):
+    return {
+        "ok": False,
+        "error": "게임 서버의 실시간 관전 정보를 불러오지 못했어요",
+        "ts": int(now * 1000),
+        "mode": "ws",
+        "arena": DEFAULT_ARENA,
+        "players": [],
+        "foods": [],
+        "coins": [],
+        "powerups": [],
+        "recentDeaths": [],
+    }
+
+
+@app.get("/")
+def index():
+    # 로컬에서 `python3 app.py` 로 열어 볼 때 같은 폴더의 index.html 을 그대로 보여 준다
+    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
 
 
 @app.get("/api/load")
@@ -354,14 +556,34 @@ def live():
         out["cached"] = False
         return jsonify(out)
     except Exception:  # noqa: BLE001
-        return jsonify({
-            "ok": False,
-            "error": "게임 서버의 실시간 관전 정보를 불러오지 못했어요",
-            "ts": int(now * 1000),
-            "arena": DEFAULT_ARENA,
-            "players": [],
-            "recentDeaths": [],
-        })
+        return jsonify(_empty_live(now))
+
+
+# =====================================================================
+# gzip 응답 (요청이 Accept-Encoding: gzip 을 보내면 1KB 이상 JSON 을 압축)
+# =====================================================================
+
+def _accepts_gzip():
+    return "gzip" in (request.headers.get("Accept-Encoding") or "").lower()
+
+
+@app.after_request
+def _compress_json(resp):
+    if request.path not in LIVE_JSON_PATHS:
+        return resp
+    if resp.mimetype != "application/json":
+        return resp
+    resp.headers["Vary"] = "Accept-Encoding"
+    if resp.status_code != 200 or not _accepts_gzip():
+        return resp
+    data = resp.get_data()
+    if len(data) < GZIP_MIN_BYTES:
+        return resp
+    gz = gzip.compress(data, compresslevel=5)
+    resp.set_data(gz)
+    resp.headers["Content-Encoding"] = "gzip"
+    resp.headers["Content-Length"] = str(len(gz))
+    return resp
 
 
 if __name__ == "__main__":

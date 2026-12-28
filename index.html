@@ -156,6 +156,7 @@ canvas{display:block}
 .legend-chip{display:inline-flex;align-items:center;gap:4px;font-weight:800;border-radius:999px;padding:4px 10px}
 .legend-chip.human{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.20);color:#fff}
 .legend-chip.ai{background:rgba(34,230,255,.12);border:1px solid rgba(34,230,255,.48);color:#8ef1ff}
+.legend-chip.npc{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);color:#cfc9ea}
 .legend-sep{color:var(--faint);font-weight:600;margin-left:2px}
 .spectator-wrap{position:relative;width:100%;max-width:520px;margin:0 auto 10px;aspect-ratio:1/1;
   border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#070617;
@@ -192,6 +193,43 @@ canvas{display:block}
 .recent-deaths li b{color:#fff;font-weight:800}
 .recent-deaths li .rd-cause{color:#ffd9ee}
 .recent-deaths li .rd-killer{color:#9fe9ff}
+/* 실시간 관전 캔버스 v2 — 라운드 배너 · 사망 티커 · 추적 카메라 컨트롤 */
+.round-banner{font-size:10.5px;font-weight:800;letter-spacing:.2px;color:#fff;background:rgba(8,7,26,.78);
+  border:1px solid rgba(255,212,59,.55);border-radius:999px;padding:4px 9px;white-space:nowrap;
+  font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.round-banner.intermission{border-color:rgba(34,230,255,.6);color:#9fe9ff}
+.death-ticker{position:absolute;left:8px;bottom:8px;z-index:2;pointer-events:none;
+  max-width:calc(100% - 104px);padding:5px 9px;border-radius:12px;
+  font-size:10.5px;font-weight:800;line-height:1.35;color:#fff;
+  background:rgba(8,7,26,.84);border:1px solid rgba(255,90,140,.45);
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.death-ticker b{color:#ffe066;font-weight:800}
+.death-ticker .dt-killer{color:#9fe9ff}
+.spectator-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+.cam-chips{display:contents}
+.cam-chip{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 10px;border-radius:999px;
+  font-size:11px;font-weight:800;color:#fff;white-space:nowrap;
+  background:rgba(var(--c-rgb,34,230,255),.10);border:1.5px solid rgba(var(--c-rgb,34,230,255),.45);
+  transition:transform .15s,background .2s}
+.cam-chip:active{transform:scale(.95)}
+.cam-chip.active{background:rgba(var(--c-rgb,34,230,255),.30);border-color:rgb(var(--c-rgb,34,230,255));
+  box-shadow:0 0 12px rgba(var(--c-rgb,34,230,255),.4)}
+.cam-chip.active::after{content:'✓';font-size:10px}
+.cam-chip.dead{opacity:.62;border-style:dashed}
+.cam-chip[data-arena]{--c-rgb:34,230,255}
+.roster-chip[data-follow-id]{cursor:pointer}
+.roster-chip.following{border-color:#ffd43b;box-shadow:0 0 14px rgba(255,212,59,.45)}
+.roster-chip.npc{opacity:.74;font-size:10.5px;font-weight:700;border-style:dotted}
+.roster-chip.npc b{color:#e6e1ff;font-weight:700}
+.roster-chip.npc-summary{color:var(--dim);border-color:rgba(255,255,255,.22);box-shadow:none;font-weight:700}
+.roster-chip.npc-summary i{background:#8b8ba7;box-shadow:none}
+@media (max-width:420px){
+  .round-banner{font-size:9.5px;padding:3px 7px}
+  .live-chip,.spectator-count{font-size:9.5px;padding:3px 7px}
+  .death-ticker{font-size:9.5px;padding:4px 7px;max-width:calc(100% - 92px)}
+  .cam-chip{min-height:32px;font-size:10.5px;padding:0 8px}
+}
 .play-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   width:100%;min-height:64px;padding:10px 18px;border-radius:18px;text-decoration:none;text-align:center;
   background:linear-gradient(135deg,#ff2d8f 0%,#a855f7 56%,#22d3ee 100%);color:#fff;overflow:hidden;
@@ -404,20 +442,28 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     <div class="legend-row">
       <span class="legend-chip human">👤 사람</span>
       <span class="legend-chip ai">🧠 AI 피클</span>
-      <span class="legend-sep">이름표로 구분돼요 · 내 피클은 ★</span>
+      <span class="legend-chip npc">🤖 NPC</span>
+      <span class="legend-sep">내 피클은 ★ · 지렁이를 누르면 추적!</span>
     </div>
 
     <div class="spectator-wrap" id="spectator-wrap">
       <canvas id="spectator-canvas" aria-label="WORM CANDY 실시간 아레나 관전"></canvas>
       <div class="spectator-top">
         <span class="live-chip" id="live-chip"><i></i><span id="live-chip-text">LIVE 관전</span></span>
+        <span class="round-banner" id="round-banner" hidden>ROUND</span>
         <span class="spectator-count" id="spectator-count">0마리</span>
       </div>
+      <div class="death-ticker" id="death-ticker" hidden><span id="death-ticker-text"></span></div>
       <div class="spectator-empty" id="spectator-empty">
         <span class="big">🪱</span>
         지금 아레나에 들어온 지렁이가 없어요<br>
         <small>누군가 게임에 접속하면 여기에 바로 나타나요</small>
       </div>
+    </div>
+
+    <div class="spectator-controls" id="spectator-controls" aria-label="관전 카메라">
+      <button type="button" class="cam-chip" id="cam-arena-btn" data-arena="1">🗺️ 전체 보기</button>
+      <span class="cam-chips" id="cam-chips"></span>
     </div>
 
     <div class="live-roster" id="live-roster" aria-label="아레나 접속 현황"></div>
@@ -1090,6 +1136,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       try { if (history.replaceState) history.replaceState(null, '', location.pathname); } catch (e2) {}
       updateIntroInfo();
       renderLiveRoster();
+      updateCamChips();
       updateLiveStatus();
       if (!introState.done) {
         resizeIntro();
@@ -1122,16 +1169,35 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   // ============================================================
-  // 실시간 관전 캔버스 — api/live(약 0.2초 간격)를 부드럽게 보간해 그린다
-  //  · iframe은 부모 미니앱 CSP가 막아서(net::ERR_BLOCKED_BY_CSP) 자체 캔버스로 대신한다.
-  //  · 점수·생존 시간은 아레나 접속 현황(로스터)에, 사망 사유는 작은 '최근 사망' 줄에만 보인다.
+  // 실시간 관전 캔버스 v2 — 실제 게임(아레나) 화면처럼
+  //  · api/live(약 0.2초 간격) 스냅샷을 보간·외삽해 60fps 로 그린다.
+  //  · mode === 'arena' : 추적 카메라(기본 ★ 내 피클) · 100px 격자 · 붉은 네온 원형 벽 ·
+  //                       먹이·코인·파워업 · NPC 지렁이 · 미니맵 · 라운드 배너 · 최근 사망 티커
+  //  · mode === 'ws'    : 먹이 없는 기존 WebSocket 접속자 관전과 호환(전체 보기 기본)
+  //  · 외부 라이브러리 없음 · 요청은 api/load · api/refresh · api/live 뿐
   // ============================================================
   var LIVE_POLL_MS = 200;
   var LIVE_ROSTER_MS = 1000;
   var LIVE_DEATHS_MS = 1500;
+  var LIVE_INTERP_DELAY_MS = 80;   // 보간 기준 지연 — 부드러운 움직임
+  var LIVE_EXTRAP_MAX_MS = 120;    // 스냅샷 사이 최대 외삽(지연감 제거)
   var DEFAULT_ARENA = { width: 10400, height: 10400, shape: 'circle', radius: 5100, centerX: 5200, centerY: 5200 };
   var HUMAN_COLOR = '#e9e5ff';
   var AI_FALLBACK_COLOR = '#22e6ff';
+  var GRID_SIZE = 100;
+  var FOOD_COLORS = ['#ff3377', '#ffaa00', '#00e5ff', '#a855f7', '#10b981', '#f59e0b', '#ec4899'];
+  var GROWTH_START_RADIUS = 13;
+  var GROWTH_MAX_RADIUS = 58;
+  var GROWTH_MAX_SCORE = 300000;
+  var CAM_START_ZOOM = 1.40;   // 게임 gameBalance.ts 의 모바일 세로 기준과 같은 값
+  var CAM_MAX_ZOOM = 0.68;
+  var POWERUP_STYLE = {
+    turbo: { c: '#fb923c', g: '⚡' },
+    multiplier: { c: '#c084fc', g: '×2' },
+    radar: { c: '#22d3ee', g: '◎' },
+    magnet: { c: '#f87171', g: '🧲' },
+    brain: { c: '#f472b6', g: '🧠' }
+  };
   var DEATH_CAUSE_TEXT = {
     wall: '외곽 벽에 부딪힘',
     headcrash: '머리 대 머리 격돌',
@@ -1145,8 +1211,15 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     ok: false,
     everOk: false,
     error: '',
+    mode: 'ws',
     arena: DEFAULT_ARENA,
+    round: null,
+    clockOffset: 0,
     list: [],
+    foods: [],
+    foodBuckets: null,
+    coins: [],
+    powerups: [],
     recentDeaths: [],
     byId: {},
     lastRosterAt: 0,
@@ -1156,8 +1229,17 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     canvas: null,
     ctx: null,
     w: 0,
-    h: 0
+    h: 0,
+    dpr: 1,
+    cam: { mode: 'auto', followId: null, x: 5200, y: 5200, zoom: 1.1, init: false },
+    view: { x: 5200, y: 5200, zoom: 1.1, arenaView: true },
+    bursts: [],
+    burstInit: false,
+    lastBurstDeathId: 0,
+    _lastFrame: 0
   };
+
+  function clampNum(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
   function brainByPickle(pickleId) {
     var list = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
@@ -1177,18 +1259,32 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var pal = ['#c084fc', '#f472b6', '#38bdf8', '#facc15', '#4ade80', '#fb7185'];
     return pal[h % pal.length];
   }
+  function playerKind(p) {
+    if (!p) return 'npc';
+    var k = p.kind;
+    if (k === 'pickle' || k === 'npc' || k === 'human' || k === 'ai') return k;
+    if (p.isAI) return p.pickleId ? 'pickle' : 'ai';
+    return 'human';
+  }
   function playerColorHex(p) {
-    if (!p || !p.isAI) return HUMAN_COLOR;
-    var b = brainByPickle(p.pickleId);
-    return (b && b.colorHint) || hashColor(p.pickleId || p.brainName || p.name) || AI_FALLBACK_COLOR;
+    if (!p) return AI_FALLBACK_COLOR;
+    if (p.colorHint && /^#[0-9a-fA-F]{6}$/.test(String(p.colorHint))) return p.colorHint;
+    var kind = playerKind(p);
+    if (kind === 'human') return HUMAN_COLOR;
+    if (kind === 'pickle' || kind === 'ai') {
+      var b = brainByPickle(p.pickleId);
+      return (b && b.colorHint) || hashColor(p.pickleId || p.brainName || p.name) || AI_FALLBACK_COLOR;
+    }
+    return hashColor(p.name || p.id || 'npc');
   }
   function isMyPlayer(p) {
-    return !!(p && p.isAI && normPickleId(p.pickleId) === myPickleId);
+    return !!(p && p.pickleId && normPickleId(p.pickleId) === myPickleId && playerKind(p) === 'pickle');
   }
   function playerDisplayName(p) {
     if (!p) return '';
-    if (p.isAI) return p.brainName || p.name || 'AI 피클';
-    return p.name || '지렁이';
+    var kind = playerKind(p);
+    if (kind === 'pickle' || kind === 'ai') return p.brainName || p.name || 'AI 피클';
+    return p.name || (kind === 'npc' ? 'NPC' : '지렁이');
   }
   function deathCauseText(d) {
     var t = DEATH_CAUSE_TEXT[d.deathCause] || DEATH_CAUSE_TEXT.unknown;
@@ -1196,12 +1292,95 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     return t;
   }
 
+  // 먹이 code = colorIdx + 7 * (typeIdx + 6 * isBig)  →  색 7종 · 모양 6종 · 큰 먹이
+  function decodeFood(code) {
+    var c = Number(code) || 0;
+    if (c < 0) c = 0;
+    var isBig = c >= 42 ? 1 : 0;
+    var rem = c - isBig * 42;
+    var colorIdx = rem % 7;
+    var typeIdx = Math.floor(rem / 7);
+    if (typeIdx > 5) typeIdx = 5;
+    return { isBig: isBig, colorIdx: colorIdx, typeIdx: typeIdx };
+  }
+
+  // 색·크기별 먹이 버킷 — 전체 보기(작은 배율)에서 1400개를 점으로 빠르게 그리려고 미리 묶어 둔다
+  function rebuildFoodBuckets() {
+    var buckets = [];
+    for (var i = 0; i < 14; i++) buckets.push([]);
+    var list = LIVE.foods || [];
+    for (var k = 0; k < list.length; k++) {
+      var f = list[k];
+      if (!f) continue;
+      var x = Number(f[0]), y = Number(f[1]);
+      if (!isFinite(x) || !isFinite(y)) continue;
+      var fd = decodeFood(f[2]);
+      var b = buckets[fd.isBig * 7 + fd.colorIdx];
+      b.push(x, y);
+    }
+    LIVE.foodBuckets = buckets;
+  }
+
+  // -------------------- 카메라 --------------------
+  function zoomForPlayer(p, w) {
+    var headR = Number(p && p.radius) || GROWTH_START_RADIUS;
+    var score = Math.max(0, Number(p && p.score) || 0);
+    var sizeRatio = clampNum((headR - GROWTH_START_RADIUS) / (GROWTH_MAX_RADIUS - GROWTH_START_RADIUS), 0, 1);
+    var scoreRatio = clampNum(Math.sqrt(score) / Math.sqrt(GROWTH_MAX_SCORE), 0, 1);
+    var growth = sizeRatio * 0.65 + scoreRatio * 0.35;
+    var camZoom = CAM_START_ZOOM - growth * (CAM_START_ZOOM - CAM_MAX_ZOOM);
+    var resScale = clampNum(w / 480, 0.62, 1.35);
+    return camZoom * resScale;
+  }
+
+  function findAutoFollowId() {
+    var ids = Object.keys(LIVE.byId);
+    var mineAlive = null, mineAny = null, pickleAlive = null, bestId = null, bestScore = -1;
+    for (var i = 0; i < ids.length; i++) {
+      var rec = LIVE.byId[ids[i]];
+      if (!rec || !rec.cur) continue;
+      var p = rec.cur;
+      var kind = playerKind(p);
+      if (isMyPlayer(p)) {
+        if (!mineAny) mineAny = p.id;
+        if (!p.dead && !rec.missingAt && !mineAlive) mineAlive = p.id;
+      }
+      if ((kind === 'pickle' || kind === 'ai') && !p.dead && !pickleAlive) pickleAlive = p.id;
+      var sc = Number(p.score) || 0;
+      if (!p.dead && sc > bestScore) { bestScore = sc; bestId = p.id; }
+    }
+    return mineAlive || mineAny || pickleAlive || bestId;
+  }
+
+  function currentFollowId() {
+    var cam = LIVE.cam;
+    if (cam.mode === 'arena') return null;
+    if (LIVE.mode !== 'arena' && cam.mode === 'auto') return null;
+    if (cam.mode === 'follow' && cam.followId && LIVE.byId[cam.followId]) return cam.followId;
+    return findAutoFollowId();
+  }
+
+  function setFollowTarget(id) {
+    if (!id) return;
+    LIVE.cam.mode = 'follow';
+    LIVE.cam.followId = id;
+    updateCamChips();
+    renderLiveRoster();
+  }
+
+  // -------------------- 스냅샷 적용 --------------------
   function applyLive(d) {
     var nowPerf = performance.now();
     LIVE.ok = true;
     LIVE.everOk = true;
     LIVE.error = '';
     LIVE.lastOkAt = Date.now();
+    if (typeof d.ts === 'number' && d.ts > 0) LIVE.clockOffset = d.ts - Date.now();
+    var modeIn = d.mode;
+    if (modeIn !== 'arena' && modeIn !== 'ws') {
+      modeIn = (Array.isArray(d.foods) && d.foods.length) ? 'arena' : 'ws';
+    }
+    LIVE.mode = modeIn;
     var arena = d.arena && typeof d.arena === 'object' ? d.arena : null;
     if (arena) {
       LIVE.arena = {
@@ -1213,7 +1392,12 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         centerY: (arena.centerY != null ? Number(arena.centerY) : DEFAULT_ARENA.centerY)
       };
     }
+    LIVE.round = (LIVE.mode === 'arena' && d.round && typeof d.round === 'object') ? d.round : null;
     LIVE.list = Array.isArray(d.players) ? d.players : [];
+    LIVE.foods = Array.isArray(d.foods) ? d.foods : [];
+    LIVE.coins = Array.isArray(d.coins) ? d.coins : [];
+    LIVE.powerups = Array.isArray(d.powerups) ? d.powerups : [];
+    rebuildFoodBuckets();
     LIVE.recentDeaths = Array.isArray(d.recentDeaths) ? d.recentDeaths : [];
 
     var seen = {};
@@ -1226,7 +1410,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         rec = LIVE.byId[p.id] = {
           prev: p, cur: p,
           recvAt: nowPerf, prevRecvAt: nowPerf,
-          aliveSince: Date.now(), dead: !!p.dead
+          aliveSince: Date.now(), dead: !!p.dead, missingAt: 0
         };
       } else {
         rec.prev = rec.cur;
@@ -1235,16 +1419,25 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         rec.recvAt = nowPerf;
         if (rec.dead && !p.dead) rec.aliveSince = Date.now();
         rec.dead = !!p.dead;
+        rec.missingAt = 0;
       }
     }
+    // 잠깐 목록에서 빠진 지렁이(사망 직후~재스폰)는 위치를 5초 기억해 추적이 끊기지 않게 한다
     for (var id in LIVE.byId) {
-      if (Object.prototype.hasOwnProperty.call(LIVE.byId, id) && !seen[id]) delete LIVE.byId[id];
+      if (!Object.prototype.hasOwnProperty.call(LIVE.byId, id)) continue;
+      var rr = LIVE.byId[id];
+      if (!seen[id]) {
+        if (!rr.missingAt) rr.missingAt = nowPerf;
+        if (nowPerf - rr.missingAt > 5000) delete LIVE.byId[id];
+      }
     }
+    spawnBursts(nowPerf);
 
     var now = Date.now();
     if (now - LIVE.lastRosterAt >= LIVE_ROSTER_MS) {
       LIVE.lastRosterAt = now;
       renderLiveRoster();
+      updateCamChips();
     }
     if (now - LIVE.lastDeathAt >= LIVE_DEATHS_MS) {
       LIVE.lastDeathAt = now;
@@ -1253,48 +1446,877 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     updateLiveStatus();
   }
 
-  function renderLiveRoster() {
-    var box = $('#live-roster');
-    if (!box) return;
-    var rows = LIVE.list.slice().sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0); });
-    var nowDt = Date.now();
-    var html = '';
-    for (var i = 0; i < rows.length; i++) {
-      var p = rows[i];
-      var rgb = hexToRgb(playerColorHex(p));
-      var mine = isMyPlayer(p);
-      var rec = LIVE.byId[p.id];
-      var aliveSec = rec ? Math.max(0, (nowDt - rec.aliveSince) / 1000) : 0;
-      var nm = (p.isAI ? '🧠 ' : '👤 ') + (mine ? '★ ' : '') + esc(playerDisplayName(p));
-      html += '<span class="roster-chip' + (mine ? ' mine' : '') + (p.dead ? ' dead' : '') + '" style="--c-rgb:' + rgb + '">' +
-        '<i></i>' + nm +
-        (p.dead ? '<small>💀 탈락</small>' :
-          '<b>' + esc(fmtNum(p.score)) + '점</b>' +
-          '<small>⚔' + esc(fmtNum(p.kills)) + ' · ⏱ ' + esc(fmtSurvival(aliveSec)) + '</small>') +
-      '</span>';
+  // -------------------- 죽음 폭발 연출 --------------------
+  function spawnBursts(nowPerf) {
+    var list = LIVE.recentDeaths || [];
+    var maxId = 0;
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      if (d && d.id > maxId) maxId = d.id;
     }
-    if (box.innerHTML !== html) box.innerHTML = html;
+    if (!LIVE.burstInit) {
+      LIVE.burstInit = true;
+      LIVE.lastBurstDeathId = maxId;
+      return;
+    }
+    if (!maxId || maxId <= LIVE.lastBurstDeathId) { LIVE.lastBurstDeathId = Math.max(maxId, LIVE.lastBurstDeathId); return; }
+    for (var k = 0; k < list.length; k++) {
+      var dd = list[k];
+      if (!dd || !dd.id || dd.id <= LIVE.lastBurstDeathId) continue;
+      if (dd.roundId != null && LIVE.round && dd.roundId !== LIVE.round.id) continue;
+      if (dd.x == null || dd.y == null) continue;
+      LIVE.bursts.push({
+        x: Number(dd.x) || 0, y: Number(dd.y) || 0,
+        at: nowPerf, seed: (Number(dd.id) || 0) * 0.7,
+        color: dd.isAI ? '#ffd166' : '#ff5d8f'
+      });
+    }
+    LIVE.lastBurstDeathId = maxId;
+  }
+
+  function drawBursts(c, nowPerf, zoom) {
+    var list = LIVE.bursts;
+    if (reducedMotion || !list || !list.length) { if (list && list.length) list.length = 0; return; }
+    for (var i = list.length - 1; i >= 0; i--) {
+      var b = list[i];
+      var age = (nowPerf - b.at) / 1000;
+      if (age > 0.75 || age < 0) { if (age > 0.75) list.splice(i, 1); continue; }
+      var k = age / 0.75;
+      c.save();
+      c.globalAlpha = 1 - k;
+      c.strokeStyle = b.color;
+      c.lineWidth = Math.max(2, 4 / Math.max(0.05, zoom));
+      c.beginPath();
+      c.arc(b.x, b.y, 30 + k * 150, 0, TAU);
+      c.stroke();
+      c.fillStyle = b.color;
+      for (var s = 0; s < 10; s++) {
+        var a = (s / 10) * TAU + b.seed;
+        var dist = 20 + k * (110 + (s % 3) * 26);
+        c.beginPath();
+        c.arc(b.x + Math.cos(a) * dist, b.y + Math.sin(a) * dist, Math.max(2, (6 - k * 3.5) / Math.max(0.05, zoom)), 0, TAU);
+        c.fill();
+      }
+      c.restore();
+    }
+  }
+
+  // -------------------- 보간·외삽 --------------------
+  function sampleRec(rec, nowPerf) {
+    var cur = rec.cur;
+    var B = (cur.segments && cur.segments.length) ? cur.segments : [{ x: Number(cur.x) || 0, y: Number(cur.y) || 0 }];
+    var prev = rec.prev;
+    var out = [];
+    if (!prev || prev === cur || !prev.segments || !prev.segments.length) {
+      for (var i0 = 0; i0 < B.length; i0++) out.push({ x: Number(B[i0].x) || 0, y: Number(B[i0].y) || 0 });
+      return { x: out[0].x, y: out[0].y, segs: out, angle: Number(cur.angle) || 0 };
+    }
+    var A = prev.segments;
+    var span = Math.max(40, rec.recvAt - rec.prevRecvAt);
+    var renderAt = nowPerf - LIVE_INTERP_DELAY_MS;
+    var u = (renderAt - rec.prevRecvAt) / span;
+    var n = B.length, m = Math.min(A.length, B.length);
+    var i, b, a;
+    if (u <= 1) {
+      var t = clampNum(u, 0, 1);
+      for (i = 0; i < n; i++) {
+        b = B[i] || B[n - 1];
+        if (!b) continue;
+        a = i < m ? A[i] : null;
+        out.push(a ? { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) } : { x: b.x, y: b.y });
+      }
+    } else {
+      var extra = clampNum((renderAt - rec.recvAt) / span, 0, LIVE_EXTRAP_MAX_MS / span);
+      for (i = 0; i < n; i++) {
+        b = B[i] || B[n - 1];
+        if (!b) continue;
+        a = i < m ? A[i] : null;
+        if (a) out.push({ x: b.x + (b.x - a.x) * extra, y: b.y + (b.y - a.y) * extra });
+        else out.push({ x: b.x, y: b.y });
+      }
+    }
+    if (!out.length) out.push({ x: Number(cur.x) || 0, y: Number(cur.y) || 0 });
+    return { x: out[0].x, y: out[0].y, segs: out, angle: Number(cur.angle) || 0 };
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function drawRoundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function starPath(c, x, y, outer, inner, spikes, rot) {
+    c.beginPath();
+    for (var i = 0; i < spikes * 2; i++) {
+      var r = (i % 2 === 0) ? outer : inner;
+      var a = rot + (i * Math.PI) / spikes;
+      var px = x + Math.cos(a) * r;
+      var py = y + Math.sin(a) * r;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+  }
+
+  // -------------------- 월드 아이템 렌더 --------------------
+  function drawFoodItem(c, x, y, code, zoom) {
+    var fd = decodeFood(code);
+    var color = FOOD_COLORS[fd.colorIdx];
+    var r = fd.isBig ? 24 : 12;
+    if (fd.isBig) {
+      c.fillStyle = color;
+      c.globalAlpha = 0.20;
+      c.beginPath();
+      c.arc(x, y, r * 1.55, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+    }
+    switch (fd.typeIdx) {
+      case 0: // donut
+        c.fillStyle = '#f6d8ae';
+        c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+        c.fillStyle = color;
+        c.beginPath(); c.arc(x, y, r * 0.85, 0, TAU); c.fill();
+        c.fillStyle = '#141420';
+        c.beginPath(); c.arc(x, y, r * 0.35, 0, TAU); c.fill();
+        break;
+      case 1: // cupcake
+        c.fillStyle = '#d97706';
+        c.beginPath();
+        c.moveTo(x - r * 0.7, y + r * 0.6);
+        c.lineTo(x - r * 0.5, y - r * 0.1);
+        c.lineTo(x + r * 0.5, y - r * 0.1);
+        c.lineTo(x + r * 0.7, y + r * 0.6);
+        c.closePath();
+        c.fill();
+        c.fillStyle = color;
+        c.beginPath(); c.arc(x, y - r * 0.2, r * 0.7, 0, TAU); c.fill();
+        c.fillStyle = '#ef4444';
+        c.beginPath(); c.arc(x, y - r * 0.72, r * 0.28, 0, TAU); c.fill();
+        break;
+      case 2: // candy
+        c.fillStyle = color;
+        c.beginPath(); c.arc(x, y, r * 0.75, 0, TAU); c.fill();
+        c.beginPath();
+        c.moveTo(x - r * 0.7, y); c.lineTo(x - r * 1.3, y - r * 0.5); c.lineTo(x - r * 1.3, y + r * 0.5);
+        c.closePath(); c.fill();
+        c.beginPath();
+        c.moveTo(x + r * 0.7, y); c.lineTo(x + r * 1.3, y - r * 0.5); c.lineTo(x + r * 1.3, y + r * 0.5);
+        c.closePath(); c.fill();
+        break;
+      case 3: // cookie
+        c.fillStyle = '#b45309';
+        c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+        c.fillStyle = '#451a03';
+        c.beginPath();
+        c.arc(x - r * 0.3, y - r * 0.2, r * 0.2, 0, TAU);
+        c.arc(x + r * 0.3, y - r * 0.1, r * 0.18, 0, TAU);
+        c.arc(x, y + r * 0.4, r * 0.22, 0, TAU);
+        c.fill();
+        break;
+      case 5: // star
+        c.fillStyle = color;
+        starPath(c, x, y, r * 1.15, r * 0.5, 5, -Math.PI / 2);
+        c.fill();
+        c.fillStyle = 'rgba(255,255,255,.45)';
+        c.beginPath(); c.arc(x - r * 0.2, y - r * 0.2, r * 0.22, 0, TAU); c.fill();
+        break;
+      default: // jelly(4) + fallback
+        c.fillStyle = color;
+        c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.75)';
+        c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, TAU); c.fill();
+    }
+    if (fd.isBig) {
+      c.strokeStyle = 'rgba(255,255,255,.55)';
+      c.lineWidth = Math.max(1, 1.5 / Math.max(0.3, zoom));
+      c.beginPath(); c.arc(x, y, r * 1.35, 0, TAU); c.stroke();
+    }
+  }
+
+  function drawCoinItem(c, x, y, value, zoom) {
+    var big = value >= 5;
+    var r = big ? 13 : 9;
+    c.fillStyle = 'rgba(251,191,36,.20)';
+    c.beginPath(); c.arc(x, y, r * 1.6, 0, TAU); c.fill();
+    c.fillStyle = '#fbbf24';
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    c.strokeStyle = '#b45309';
+    c.lineWidth = Math.max(1, r * 18 / 100 * 1.2);
+    c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.65)';
+    c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.28, 0, TAU); c.fill();
+    if (big) {
+      c.fillStyle = '#fff7cc';
+      c.font = '700 ' + Math.max(8, r * 1.05).toFixed(1) + 'px Pretendard, -apple-system, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('★', x, y + r * 0.05);
+    }
+  }
+
+  function drawPowerupItem(c, x, y, type, zoom, nowPerf) {
+    var st = POWERUP_STYLE[type] || { c: '#a78bfa', g: '?' };
+    var r = 20;
+    var bob = reducedMotion ? 0 : Math.sin(nowPerf / 1000 * 2.2 + x * 0.01) * 2;
+    c.save();
+    c.translate(x, y + bob);
+    c.fillStyle = st.c;
+    c.globalAlpha = 0.22;
+    c.beginPath(); c.arc(0, 0, r * 1.5, 0, TAU); c.fill();
+    c.globalAlpha = 1;
+    drawRoundRect(c, -r, -r, r * 2, r * 2, r * 0.45);
+    c.fillStyle = 'rgba(10,8,30,.92)';
+    c.fill();
+    c.strokeStyle = st.c;
+    c.lineWidth = Math.max(2.5, 2.5 / Math.min(1, zoom));
+    c.stroke();
+    c.fillStyle = st.c;
+    c.font = '800 ' + (r * 0.95).toFixed(1) + 'px Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(st.g, 0, 1);
+    c.restore();
+  }
+
+  // -------------------- 지렁이 렌더 --------------------
+  function drawWormBody(c, it, zoom) {
+    var p = it.p;
+    var segs = it.sp.segs;
+    var color = it.color;
+    var headR = Number(p.radius) || 15;
+    var lowZoom = zoom < 0.28;
+    var bodyW = headR * 2;
+    if (lowZoom) {
+      var minScreenW = it.mine ? 4.6 : (it.kind === 'pickle' ? 3.6 : 2.4);
+      bodyW = Math.max(bodyW, minScreenW / zoom);
+    }
+    var outline = Math.max(2.5 / Math.max(0.05, zoom), bodyW * 0.12);
+    c.save();
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    function trace() {
+      c.beginPath();
+      var sn = segs.length;
+      if (sn <= 2) {
+        c.moveTo(segs[0].x, segs[0].y);
+        for (var si0 = 1; si0 < sn; si0++) c.lineTo(segs[si0].x, segs[si0].y);
+        return;
+      }
+      // 32개 표본 사이를 완만한 곡선으로 이어 실제 게임의 매끈한 몸통처럼 그린다
+      c.moveTo(segs[0].x, segs[0].y);
+      for (var sj = 1; sj < sn - 1; sj++) {
+        c.quadraticCurveTo(segs[sj].x, segs[sj].y, (segs[sj].x + segs[sj + 1].x) / 2, (segs[sj].y + segs[sj + 1].y) / 2);
+      }
+      c.lineTo(segs[sn - 1].x, segs[sn - 1].y);
+    }
+    if (!lowZoom) {
+      if (p.isBoosting) {
+        c.strokeStyle = color;
+        c.globalAlpha = 0.30;
+        c.lineWidth = bodyW + Math.max(14, 10 / zoom);
+        trace(); c.stroke();
+        c.globalAlpha = 1;
+      } else if (it.mine) {
+        c.strokeStyle = 'rgba(255,255,255,.22)';
+        c.lineWidth = bodyW + Math.max(6, 4 / zoom);
+        trace(); c.stroke();
+      }
+    } else if (it.mine) {
+      c.strokeStyle = 'rgba(255,214,59,.75)';
+      c.lineWidth = bodyW + 3 / zoom;
+      trace(); c.stroke();
+    }
+    c.strokeStyle = 'rgba(4,3,14,.82)';
+    c.lineWidth = bodyW + outline * 2;
+    trace(); c.stroke();
+    c.strokeStyle = color;
+    c.lineWidth = bodyW;
+    trace(); c.stroke();
+    if (!lowZoom) {
+      c.strokeStyle = 'rgba(255,255,255,.22)';
+      c.lineWidth = Math.max(bodyW * 0.26, 1 / zoom);
+      trace(); c.stroke();
+    }
+    c.restore();
+
+    // 머리
+    var hx = segs[0].x, hy = segs[0].y;
+    var ang = it.sp.angle;
+    if (segs.length > 1) {
+      var dx = hx - segs[1].x, dy = hy - segs[1].y;
+      if (dx || dy) ang = Math.atan2(dy, dx);
+    }
+    var hr = Math.max(headR, lowZoom ? (it.mine ? 3.4 : (it.kind === 'pickle' ? 3.0 : 2.2)) / zoom : headR);
+    c.save();
+    c.translate(hx, hy);
+    c.rotate(ang);
+    c.beginPath();
+    c.arc(0, 0, hr, 0, TAU);
+    c.fillStyle = color;
+    c.fill();
+    c.lineWidth = Math.max(2.5 / Math.max(0.05, zoom), hr * 0.12);
+    c.strokeStyle = 'rgba(4,3,14,.82)';
+    c.stroke();
+    if (!lowZoom) {
+      c.beginPath();
+      c.arc(-hr * 0.25, -hr * 0.25, hr * 0.42, 0, TAU);
+      c.fillStyle = 'rgba(255,255,255,.22)';
+      c.fill();
+      // 눈 두 개 (게임처럼 머리 앞쪽에 나란히)
+      var eyeR = Math.max(0.8, hr * 0.34);
+      for (var e = -1; e <= 1; e += 2) {
+        c.beginPath();
+        c.arc(hr * 0.32, e * hr * 0.42, eyeR, 0, TAU);
+        c.fillStyle = '#fff';
+        c.fill();
+        c.beginPath();
+        c.arc(hr * 0.46, e * hr * 0.42, eyeR * 0.55, 0, TAU);
+        c.fillStyle = '#1b1033';
+        c.fill();
+      }
+      if (p.isBoosting) {
+        c.beginPath();
+        c.arc(-hr * 1.15, 0, Math.max(1.2, hr * 0.36), 0, TAU);
+        c.fillStyle = 'rgba(255,224,102,.9)';
+        c.fill();
+      }
+    }
+    if (it.mine || (it.kind === 'pickle' && !lowZoom)) {
+      c.beginPath();
+      c.arc(0, 0, hr * 1.26, 0, TAU);
+      c.strokeStyle = it.mine ? 'rgba(255,214,59,.92)' : color;
+      c.lineWidth = Math.max(1.6 / Math.max(0.05, zoom), hr * (it.mine ? 0.13 : 0.09));
+      if (!it.mine) c.globalAlpha = 0.75;
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+    c.restore();
+  }
+
+  // -------------------- 미니맵 --------------------
+  function drawMiniMap(c, w, h, zoom) {
+    if (LIVE.mode !== 'arena') return;
+    var arena = LIVE.arena || DEFAULT_ARENA;
+    var ms = Math.max(66, Math.min(96, w * 0.22));
+    var pad = 8;
+    var mx = w - ms - pad, my = h - ms - pad;
+    var cxm = mx + ms / 2, cym = my + ms / 2, rm = ms / 2;
+    var sxm = ms / (arena.width || DEFAULT_ARENA.width);
+    var sym = ms / (arena.height || DEFAULT_ARENA.height);
+    c.save();
+    c.beginPath();
+    c.arc(cxm, cym, rm - 1, 0, TAU);
+    c.fillStyle = 'rgba(15,20,32,.87)';
+    c.fill();
+    c.strokeStyle = 'rgba(0,240,255,.55)';
+    c.lineWidth = 1.6;
+    c.stroke();
+    c.beginPath();
+    c.arc(cxm, cym, rm - 2.2, 0, TAU);
+    c.clip();
+    // 아레나 외곽 벽
+    c.strokeStyle = 'rgba(255,0,70,.6)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.arc(mx + arena.centerX * sxm, my + arena.centerY * sym, arena.radius * sxm, 0, TAU);
+    c.stroke();
+    // 코인 (금색 점)
+    c.fillStyle = '#fbbf24';
+    var coins = LIVE.coins || [];
+    for (var i = 0; i < coins.length; i++) {
+      var cn = coins[i];
+      if (!cn) continue;
+      var big = (Number(cn[2]) || 1) >= 5;
+      c.beginPath();
+      c.arc(mx + (Number(cn[0]) || 0) * sxm, my + (Number(cn[1]) || 0) * sym, big ? 2.2 : 1.4, 0, TAU);
+      c.fill();
+    }
+    // NPC 점 · 피클 점 · 내 피클
+    var ids = Object.keys(LIVE.byId);
+    for (var k = 0; k < ids.length; k++) {
+      var rec = LIVE.byId[ids[k]];
+      if (!rec || !rec.cur || rec.cur.dead || rec.missingAt) continue;
+      var p = rec.cur;
+      var pxm = mx + (Number(p.x) || 0) * sxm;
+      var pym = my + (Number(p.y) || 0) * sym;
+      var kind = playerKind(p);
+      var col = playerColorHex(p);
+      if (kind === 'npc') {
+        c.globalAlpha = 0.55;
+        c.fillStyle = col;
+        c.beginPath(); c.arc(pxm, pym, 1.7, 0, TAU); c.fill();
+        c.globalAlpha = 1;
+      } else {
+        var mine = isMyPlayer(p);
+        c.fillStyle = col;
+        c.beginPath();
+        c.arc(pxm, pym, mine ? 3.4 : ((kind === 'pickle' || kind === 'ai') ? 2.9 : 2.4), 0, TAU);
+        c.fill();
+        if (mine) {
+          c.strokeStyle = '#ffd43b';
+          c.lineWidth = 1.3;
+          c.stroke();
+        }
+      }
+    }
+    // 현재 카메라 뷰포트
+    var arenaZoom = (Math.min(w, h) / ((arena.radius || 5100) * 2)) * 0.94;
+    if (zoom > arenaZoom * 1.6) {
+      var vl = LIVE.view.x - w / (2 * zoom);
+      var vt = LIVE.view.y - h / (2 * zoom);
+      var vw = w / zoom, vh = h / zoom;
+      var vrw = Math.max(8, vw * sxm), vrh = Math.max(8, vh * sym);
+      var vcx = mx + LIVE.view.x * sxm, vcy = my + LIVE.view.y * sym;
+      c.strokeStyle = 'rgba(255,255,255,.85)';
+      c.lineWidth = 1.2;
+      c.strokeRect(vcx - vrw / 2, vcy - vrh / 2, vrw, vrh);
+    }
+    c.restore();
+  }
+
+  // -------------------- 프레임 렌더 --------------------
+  function drawLiveFrame(nowPerf) {
+    var c = LIVE.ctx;
+    var w = LIVE.w, h = LIVE.h;
+    if (!c || !w || !h) return;
+    var dt = LIVE._lastFrame ? Math.max(0.001, Math.min(0.05, (nowPerf - LIVE._lastFrame) / 1000)) : 0.016;
+    LIVE._lastFrame = nowPerf;
+    var arena = LIVE.arena || DEFAULT_ARENA;
+    var cx = arena.centerX, cy = arena.centerY, R = arena.radius;
+    var arenaZoom = (Math.min(w, h) / (R * 2)) * 0.94;
+
+    // 1) 카메라 — ★ 내 피클(또는 고른 지렁이) 추적 · 전체 보기 토글
+    var cam = LIVE.cam;
+    var followRec = null;
+    var wantArena = (cam.mode === 'arena') || (LIVE.mode !== 'arena' && cam.mode === 'auto');
+    if (!wantArena) {
+      var targetId = null;
+      if (cam.mode === 'follow' && cam.followId && LIVE.byId[cam.followId]) targetId = cam.followId;
+      if (!targetId) targetId = findAutoFollowId();
+      if (targetId && LIVE.byId[targetId]) followRec = LIVE.byId[targetId];
+      else wantArena = true;
+    }
+    var tx, ty, tz;
+    if (followRec) {
+      var fsp = sampleRec(followRec, nowPerf);
+      tx = fsp.x; ty = fsp.y;
+      tz = zoomForPlayer(followRec.cur, w);
+    } else {
+      tx = cx; ty = cy; tz = arenaZoom;
+    }
+    if (!cam.init) {
+      cam.x = tx; cam.y = ty; cam.zoom = tz; cam.init = true;
+    } else {
+      var kPos = 1 - Math.exp(-dt * 6.5);
+      var kZoom = 1 - Math.exp(-dt * 3.8);
+      cam.x += (tx - cam.x) * kPos;
+      cam.y += (ty - cam.y) * kPos;
+      cam.zoom += (tz - cam.zoom) * kZoom;
+    }
+    var zoom = Math.max(0.004, cam.zoom);
+    var camX = cam.x, camY = cam.y;
+    var lowZoom = zoom < 0.28;
+    LIVE.view.x = camX; LIVE.view.y = camY; LIVE.view.zoom = zoom; LIVE.view.arenaView = !followRec;
+    var viewL = camX - w / (2 * zoom), viewR = camX + w / (2 * zoom);
+    var viewT = camY - h / (2 * zoom), viewB = camY + h / (2 * zoom);
+    function sx(x) { return (x - camX) * zoom + w / 2; }
+    function sy(y) { return (y - camY) * zoom + h / 2; }
+
+    // 2) 배경
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = '#06070a';
+    c.fillRect(0, 0, w, h);
+
+    c.save();
+    c.translate(w / 2, h / 2);
+    c.scale(zoom, zoom);
+    c.translate(-camX, -camY);
+
+    // 3) 원형 아레나 바닥 + 100px 격자 + 중심 동심원
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, R, 0, TAU);
+    c.clip();
+    c.fillStyle = '#0f111a';
+    c.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+    var step = GRID_SIZE;
+    while (step * zoom < 4) step *= 2;   // 전체 보기에서는 성기게(100 → 200 → 400 …)
+    var gx0 = Math.floor(Math.max(0, viewL) / step) * step;
+    var gx1 = Math.min(arena.width, viewR);
+    var gy0 = Math.floor(Math.max(0, viewT) / step) * step;
+    var gy1 = Math.min(arena.height, viewB);
+    if (gy1 > gy0 && gx1 > gx0) {
+      c.strokeStyle = 'rgba(255,255,255,' + (lowZoom ? 0.035 : 0.04) + ')';
+      c.lineWidth = Math.max(1.5, 1 / zoom);
+      c.beginPath();
+      for (var gx = gx0; gx <= gx1; gx += step) { c.moveTo(gx, gy0); c.lineTo(gx, gy1); }
+      for (var gy = gy0; gy <= gy1; gy += step) { c.moveTo(gx0, gy); c.lineTo(gx1, gy); }
+      c.stroke();
+    }
+    c.strokeStyle = 'rgba(0,240,255,.08)';
+    c.lineWidth = Math.max(2, 1 / zoom);
+    c.beginPath();
+    var rings = [600, 1800, 3200, 4500];
+    for (var ri = 0; ri < rings.length; ri++) {
+      c.moveTo(cx + rings[ri], cy);
+      c.arc(cx, cy, rings[ri], 0, TAU);
+    }
+    c.stroke();
+    c.restore();
+
+    // 4) 붉은 네온 원형 벽 (닿으면 즉시 사망)
+    var pulse = reducedMotion ? 0.85 : (0.75 + Math.sin(nowPerf / 1000 * 5) * 0.25);
+    var wallW = Math.max(20, 2.6 / zoom);
+    c.strokeStyle = 'rgba(255,0,70,' + (0.28 * pulse).toFixed(3) + ')';
+    c.lineWidth = wallW * 2.4;
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(255,0,70,' + pulse.toFixed(3) + ')';
+    c.lineWidth = wallW;
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(255,170,200,' + (0.55 * pulse).toFixed(3) + ')';
+    c.lineWidth = Math.max(wallW * 0.3, 1 / zoom);
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+
+    // 5) 먹이 (1400개 · 뷰포트 밖은 건너뜀)
+    if (LIVE.foods.length) {
+      if (lowZoom && LIVE.foodBuckets) {
+        var buckets = LIVE.foodBuckets;
+        var dot = 2.0 / zoom;
+        for (var bi = 0; bi < buckets.length; bi++) {
+          var arr = buckets[bi];
+          if (!arr || !arr.length) continue;
+          var isBigB = bi >= 7;
+          c.fillStyle = FOOD_COLORS[bi % 7];
+          c.globalAlpha = isBigB ? 1 : 0.78;
+          var sz = isBigB ? dot * 1.7 : dot;
+          for (var fi = 0; fi < arr.length; fi += 2) {
+            c.fillRect(arr[fi] - sz / 2, arr[fi + 1] - sz / 2, sz, sz);
+          }
+        }
+        c.globalAlpha = 1;
+      } else if (!lowZoom) {
+        var foods = LIVE.foods;
+        var fpad = 70;
+        for (var fk = 0; fk < foods.length; fk++) {
+          var f = foods[fk];
+          if (!f) continue;
+          var fx = Number(f[0]), fy = Number(f[1]);
+          if (fx < viewL - fpad || fx > viewR + fpad || fy < viewT - fpad || fy > viewB + fpad) continue;
+          drawFoodItem(c, fx, fy, Number(f[2]) || 0, zoom);
+        }
+      }
+    }
+
+    // 6) 코인 · 파워업
+    var coins = LIVE.coins;
+    if (coins.length) {
+      if (lowZoom) {
+        c.fillStyle = '#fbbf24';
+        for (var ci = 0; ci < coins.length; ci++) {
+          var cn = coins[ci];
+          if (!cn) continue;
+          var csz = ((Number(cn[2]) || 1) >= 5 ? 3.2 : 2.2) / zoom;
+          c.fillRect((Number(cn[0]) || 0) - csz / 2, (Number(cn[1]) || 0) - csz / 2, csz, csz);
+        }
+      } else {
+        for (var cj = 0; cj < coins.length; cj++) {
+          var cn2 = coins[cj];
+          if (!cn2) continue;
+          var cxw = Number(cn2[0]), cyw = Number(cn2[1]);
+          if (cxw < viewL - 40 || cxw > viewR + 40 || cyw < viewT - 40 || cyw > viewB + 40) continue;
+          drawCoinItem(c, cxw, cyw, Number(cn2[2]) || 1, zoom);
+        }
+      }
+    }
+    var pows = LIVE.powerups;
+    if (pows.length) {
+      if (lowZoom) {
+        for (var pi = 0; pi < pows.length; pi++) {
+          var pu = pows[pi];
+          if (!pu) continue;
+          var stp = POWERUP_STYLE[pu[2]] || { c: '#a78bfa' };
+          var psz = 5 / zoom;
+          c.fillStyle = stp.c;
+          c.fillRect((Number(pu[0]) || 0) - psz / 2, (Number(pu[1]) || 0) - psz / 2, psz, psz);
+        }
+      } else {
+        for (var pj = 0; pj < pows.length; pj++) {
+          var pu2 = pows[pj];
+          if (!pu2) continue;
+          var pxw = Number(pu2[0]), pyw = Number(pu2[1]);
+          if (pxw < viewL - 50 || pxw > viewR + 50 || pyw < viewT - 50 || pyw > viewB + 50) continue;
+          drawPowerupItem(c, pxw, pyw, String(pu2[2] || 'mystery'), zoom, nowPerf);
+        }
+      }
+    }
+
+    // 7) 지렁이들 — NPC 먼저, 피클 다음, 내 피클 맨 위
+    var wormItems = [];
+    var ids = Object.keys(LIVE.byId);
+    for (var wi = 0; wi < ids.length; wi++) {
+      var rec = LIVE.byId[ids[wi]];
+      if (!rec || !rec.cur || rec.missingAt) continue;
+      var p = rec.cur;
+      if (p.dead) continue;
+      var sp = sampleRec(rec, nowPerf);
+      var kind = playerKind(p);
+      var mine = isMyPlayer(p);
+      // 컬링 — 머리나 몸통 일부라도 화면 근처에 있어야 그린다
+      var near = (sp.x >= viewL - 140 / zoom && sp.x <= viewR + 140 / zoom && sp.y >= viewT - 140 / zoom && sp.y <= viewB + 140 / zoom);
+      if (!near) {
+        for (var si = 0; si < sp.segs.length; si += 3) {
+          var sg = sp.segs[si];
+          if (sg.x >= viewL - 60 / zoom && sg.x <= viewR + 60 / zoom && sg.y >= viewT - 60 / zoom && sg.y <= viewB + 60 / zoom) { near = true; break; }
+        }
+      }
+      if (!near) continue;
+      wormItems.push({ rec: rec, p: p, sp: sp, kind: kind, mine: mine, color: playerColorHex(p) });
+    }
+    wormItems.sort(function (a, b) {
+      var ra = a.mine ? 3 : ((a.kind === 'pickle' || a.kind === 'ai') ? 2 : (a.kind === 'human' ? 1 : 0));
+      var rb = b.mine ? 3 : ((b.kind === 'pickle' || b.kind === 'ai') ? 2 : (b.kind === 'human' ? 1 : 0));
+      return ra - rb;
+    });
+    for (var wk = 0; wk < wormItems.length; wk++) drawWormBody(c, wormItems[wk], zoom);
+
+    // 8) 죽음 폭발
+    drawBursts(c, nowPerf, zoom);
+
+    c.restore(); // 화면 좌표계로
+
+    // 9) 이름표 + 점수 (화면 좌표 — 글자가 또렷하게)
+    var fs = Math.max(9, Math.min(12, w * 0.026));
+    var fontStack = 'Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    for (var li = 0; li < wormItems.length; li++) {
+      var it = wormItems[li];
+      var pw = it.p;
+      var hsx = sx(it.sp.x), hsy = sy(it.sp.y);
+      if (hsx < -60 || hsx > w + 60 || hsy < -40 || hsy > h + 40) continue;
+      var hrScreen = Math.max(3, (Number(pw.radius) || 15) * zoom);
+      if (it.kind === 'npc' || it.kind === 'ai') {
+        if (lowZoom) continue;
+        if (it.kind === 'ai') continue; // ws 모드 AI 도 기존처럼 강조 없음
+        var nl = playerDisplayName(pw) + ' ' + fmtNum(pw.score);
+        c.save();
+        c.font = '700 ' + (fs - 1.5).toFixed(1) + 'px ' + fontStack;
+        c.textAlign = 'center';
+        c.textBaseline = 'bottom';
+        c.fillStyle = 'rgba(6,5,20,.72)';
+        c.fillText(nl, hsx + 1, hsy - hrScreen - 3);
+        c.fillStyle = 'rgba(230,225,255,.66)';
+        c.fillText(nl, hsx, hsy - hrScreen - 4);
+        c.restore();
+        continue;
+      }
+      var isHuman = (it.kind === 'human');
+      var prefix = isHuman ? '👤 ' : (it.mine ? '★ ' : '🧠 ');
+      var label = prefix + playerDisplayName(pw) + ' ' + fmtNum(pw.score) + '점' + (pw.isBoosting ? ' ⚡' : '');
+      c.save();
+      c.font = '800 ' + fs.toFixed(1) + 'px ' + fontStack;
+      c.textBaseline = 'middle';
+      c.textAlign = 'left';
+      var tw = c.measureText(label).width;
+      var padX = 6, ph = fs + 6;
+      var lw = tw + padX * 2;
+      var lx = hsx - lw / 2;
+      var ly = hsy - hrScreen - ph - 4;
+      if (lx < 4) lx = 4;
+      if (lx + lw > w - 4) lx = w - 4 - lw;
+      if (ly < 34) ly = hsy + hrScreen + 4;
+      if (ly + ph > h - 4) ly = h - 4 - ph;
+      drawRoundRect(c, lx, ly, lw, ph, ph / 2);
+      c.fillStyle = it.mine ? 'rgba(30,18,70,.94)' : 'rgba(8,7,26,.84)';
+      c.fill();
+      c.lineWidth = it.mine ? 1.8 : 1.1;
+      c.strokeStyle = it.mine ? '#ffd43b' : it.color;
+      c.stroke();
+      c.fillStyle = isHuman ? '#fff' : (it.mine ? '#fff' : '#f2eeff');
+      c.fillText(label, lx + padX, ly + ph / 2 + 0.5);
+      c.restore();
+    }
+
+    // 10) 우하단 원형 미니맵
+    drawMiniMap(c, w, h, zoom);
+  }
+
+  // -------------------- DOM: 라운드 배너 · 티커 · 로스터 · 컨트롤 --------------------
+  function updateRoundBanner() {
+    var el = $('#round-banner');
+    if (!el) return;
+    var r = LIVE.round;
+    if (LIVE.mode !== 'arena' || !r) { el.hidden = true; return; }
+    el.hidden = false;
+    var serverNow = Date.now() + (LIVE.clockOffset || 0);
+    var rem = Math.max(0, Math.ceil((Number(r.endsAt) - serverNow) / 1000));
+    var mm = Math.floor(rem / 60);
+    var ss = rem % 60;
+    var txt;
+    if (r.phase === 'intermission') {
+      el.classList.add('intermission');
+      txt = '인터미션 · 다음 판 #' + (r.nextRoundId || ((Number(r.id) || 0) + 1)) + '까지 ' + mm + ':' + String(ss).padStart(2, '0');
+    } else {
+      el.classList.remove('intermission');
+      txt = 'ROUND #' + (r.id || 0) + ' · ' + mm + ':' + String(ss).padStart(2, '0') + ' 남음';
+    }
+    if (el.textContent !== txt) el.textContent = txt;
+  }
+
+  function deathTickerHtml(d) {
+    if (!d) return '';
+    var who = (d.isAI || d.pickleId ? '🧠 ' : '👤 ') + esc(d.brainName || d.name || '지렁이');
+    var tail;
+    if (d.killedByLabel) tail = '<span class="dt-killer">→ ' + esc(d.killedByLabel) + '에게 사망</span>';
+    else if (d.deathCause === 'wall') tail = '<span class="dt-killer">→ 외곽 벽 💥</span>';
+    else tail = '<span class="dt-killer">→ ' + esc(deathCauseText(d)) + '</span>';
+    return '💥 <b>' + who + '</b> ' + tail;
   }
 
   function renderRecentDeaths() {
     var wrap = $('#recent-deaths');
     var ul = $('#recent-deaths-list');
-    if (!wrap || !ul) return;
+    var ticker = $('#death-ticker');
+    var tickerText = $('#death-ticker-text');
     var list = LIVE.recentDeaths || [];
-    if (!list.length) { wrap.hidden = true; ul.innerHTML = ''; return; }
+    if (!list.length) {
+      if (wrap) wrap.hidden = true;
+      if (ticker) ticker.hidden = true;
+      if (ul) ul.innerHTML = '';
+      return;
+    }
+    if (ticker && tickerText) {
+      ticker.hidden = false;
+      var th = deathTickerHtml(list[0]);
+      if (tickerText.innerHTML !== th) tickerText.innerHTML = th;
+    }
+    if (!wrap || !ul) return;
     wrap.hidden = false;
     var html = '';
     for (var i = 0; i < list.length && i < 5; i++) {
       var d = list[i];
-      var who = (d.isAI ? '🧠 ' : '👤 ') + esc(d.brainName || d.name || '지렁이');
+      var who = (d.isAI || d.pickleId ? '🧠 ' : '👤 ') + esc(d.brainName || d.name || '지렁이');
       var parts = '<b>' + who + '</b>' +
         '<span>' + esc(fmtNum(d.score)) + '점</span>' +
         '<span>⏱ ' + esc(fmtSurvival(d.survivalSec)) + '</span>' +
         '<span class="rd-cause">' + esc(deathCauseText(d)) + '</span>';
-      if (d.killedBy) parts += '<span class="rd-killer">→ ' + esc(d.killedBy) + '</span>';
+      var killer = d.killedByLabel || d.killedBy || '';
+      if (d.deathCause === 'wall' && !killer) killer = '외곽 벽';
+      if (killer) parts += '<span class="rd-killer">→ ' + esc(killer) + '</span>';
       html += '<li>' + parts + '</li>';
     }
     if (ul.innerHTML !== html) ul.innerHTML = html;
+  }
+
+  function rosterChipHtml(p) {
+    var rgb = hexToRgb(playerColorHex(p));
+    var mine = isMyPlayer(p);
+    var kind = playerKind(p);
+    var rec = LIVE.byId[p.id];
+    var nowDt = Date.now();
+    var aliveSec = rec ? Math.max(0, (nowDt - rec.aliveSince) / 1000) : 0;
+    var prefix = kind === 'human' ? '👤 ' : ((kind === 'pickle' || kind === 'ai') ? '🧠 ' : '');
+    var cls = 'roster-chip' + (mine ? ' mine' : '') + (p.dead ? ' dead' : '') + (kind === 'npc' ? ' npc' : '');
+    if (currentFollowId() === p.id) cls += ' following';
+    var body = p.dead
+      ? '<small>💀 탈락</small>'
+      : ('<b>' + esc(fmtNum(p.score)) + '점</b>' + '<small>⚔' + esc(fmtNum(p.kills)) + ' · ⏱ ' + esc(fmtSurvival(aliveSec)) + '</small>');
+    return '<span class="' + cls + '" data-follow-id="' + esc(p.id) + '" role="button" tabindex="0" style="--c-rgb:' + rgb + '">' +
+      '<i></i>' + prefix + (mine ? '★ ' : '') + esc(playerDisplayName(p)) + body + '</span>';
+  }
+
+  function renderLiveRoster() {
+    var box = $('#live-roster');
+    if (!box) return;
+    var rows = LIVE.list.slice().sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0); });
+    var html = '';
+    if (LIVE.mode === 'arena') {
+      var pickles = [], humans = [], npcs = [];
+      var npcAlive = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var p = rows[i];
+        if (!p) continue;
+        var k = playerKind(p);
+        if (k === 'pickle' || k === 'ai') pickles.push(p);
+        else if (k === 'npc') { npcs.push(p); if (!p.dead) npcAlive++; }
+        else humans.push(p);
+      }
+      pickles.sort(function (a, b) {
+        var ma = isMyPlayer(a) ? 1 : 0, mb = isMyPlayer(b) ? 1 : 0;
+        if (ma !== mb) return mb - ma;
+        return (Number(b.score) || 0) - (Number(a.score) || 0);
+      });
+      for (var a = 0; a < pickles.length; a++) html += rosterChipHtml(pickles[a]);
+      for (var h = 0; h < humans.length && h < 3; h++) html += rosterChipHtml(humans[h]);
+      for (var n = 0; n < npcs.length && n < 2; n++) html += rosterChipHtml(npcs[n]);
+      html += '<span class="roster-chip npc-summary" style="--c-rgb:139,139,167"><i></i>NPC ' + npcAlive + '/' + npcs.length + '마리</span>';
+    } else {
+      for (var j = 0; j < rows.length; j++) html += rosterChipHtml(rows[j]);
+    }
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
+  function findPlayerIdByPickle(pid) {
+    for (var i = 0; i < LIVE.list.length; i++) {
+      var p = LIVE.list[i];
+      if (p && playerKind(p) === 'pickle' && normPickleId(p.pickleId) === pid) return p.id;
+    }
+    return 'arena:pickle:' + pid;
+  }
+
+  function camChipHtml(c) {
+    var pid = normPickleId(c.pickleId);
+    if (!pid) return '';
+    var mine = pid === myPickleId;
+    var brain = brainByPickle(pid);
+    var rgb = hexToRgb(c.colorHint || (brain && brain.colorHint) || '#f472b6');
+    var fid = findPlayerIdByPickle(pid);
+    var rec = LIVE.byId[fid];
+    var dead = !!(rec && rec.cur && rec.cur.dead);
+    return '<button type="button" class="cam-chip' + (dead ? ' dead' : '') + '" data-pickle="' + esc(pid) + '" data-follow-id="' + esc(fid) + '" style="--c-rgb:' + rgb + '">' +
+      (mine ? '★ ' : '') + esc(c.name || (brain && brain.brainName) || pid) + (dead ? ' 💀' : '') + '</button>';
+  }
+
+  function updateCamChips() {
+    var wrap = $('#cam-chips');
+    var arenaBtn = $('#cam-arena-btn');
+    if (!wrap) return;
+    var cam = LIVE.cam;
+    var inArena = (cam.mode === 'arena') || (LIVE.mode !== 'arena' && cam.mode === 'auto');
+    if (arenaBtn) arenaBtn.classList.toggle('active', inArena);
+    var parts = [], seen = {};
+    var participants = (LIVE.round && Array.isArray(LIVE.round.participants)) ? LIVE.round.participants : [];
+    for (var i = 0; i < participants.length; i++) {
+      var pid = normPickleId(participants[i] && participants[i].pickleId);
+      if (!pid || seen[pid]) continue;
+      seen[pid] = 1;
+      parts.push(camChipHtml({ pickleId: pid, name: participants[i].name || pid, colorHint: participants[i].colorHint }));
+    }
+    for (var k = 0; k < LIVE.list.length; k++) {
+      var p = LIVE.list[k];
+      if (!p || playerKind(p) !== 'pickle') continue;
+      var pid2 = normPickleId(p.pickleId);
+      if (!pid2 || seen[pid2]) continue;
+      seen[pid2] = 1;
+      parts.push(camChipHtml({ pickleId: pid2, name: p.brainName || p.name || pid2, colorHint: playerColorHex(p) }));
+    }
+    var html = parts.join('');
+    if (wrap.innerHTML !== html) wrap.innerHTML = html;
+    var activePickle = null;
+    if (!inArena) {
+      var fid = currentFollowId();
+      var rec = fid && LIVE.byId[fid];
+      if (rec && rec.cur) activePickle = normPickleId(rec.cur.pickleId);
+    }
+    var chips = wrap.querySelectorAll('.cam-chip');
+    for (var j = 0; j < chips.length; j++) {
+      chips[j].classList.toggle('active', !!activePickle && chips[j].getAttribute('data-pickle') === activePickle);
+    }
   }
 
   function updateLiveStatus() {
@@ -1304,17 +2326,20 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var empty = $('#spectator-empty');
     var note = $('#spectator-note');
     var alive = 0;
-    for (var i = 0; i < LIVE.list.length; i++) if (!LIVE.list[i].dead) alive++;
-    if (count) count.textContent = alive + '마리';
+    for (var i = 0; i < LIVE.list.length; i++) if (LIVE.list[i] && !LIVE.list[i].dead) alive++;
+    if (count) count.textContent = (LIVE.mode === 'arena' ? '생존 ' : '') + alive + '마리';
     if (chip) chip.classList.toggle('off', !LIVE.ok);
     if (chipText) chipText.textContent = LIVE.ok ? 'LIVE 관전' : '연결 대기';
-    if (empty) empty.hidden = LIVE.list.length > 0;
+    if (empty) empty.hidden = LIVE.list.length > 0 || (LIVE.mode === 'arena' && LIVE.foods.length > 0);
+    updateRoundBanner();
     if (note) {
       if (LIVE.ok) {
         var dt = new Date(LIVE.lastOkAt || Date.now());
         var hh = String(dt.getHours()).padStart(2, '0');
         var mm = String(dt.getMinutes()).padStart(2, '0');
         var ss = String(dt.getSeconds()).padStart(2, '0');
+        var base = '실시간 관전 · 0.2초마다 갱신 (' + hh + ':' + mm + ':' + ss + ')';
+        if (LIVE.round) base = 'ROUND #' + (LIVE.round.id || 0) + ' · ' + base;
         var mineP = null;
         for (var id in LIVE.byId) {
           if (Object.prototype.hasOwnProperty.call(LIVE.byId, id) && LIVE.byId[id] && isMyPlayer(LIVE.byId[id].cur)) {
@@ -1322,10 +2347,17 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
             break;
           }
         }
-        var base = '실시간 관전 · 0.2초마다 갱신 (' + hh + ':' + mm + ':' + ss + ')';
-        note.textContent = mineP
-          ? (base + ' · ★ ' + playerDisplayName(mineP) + (mineP.dead ? ' 탈락' : ' 출전 중'))
-          : base;
+        if (mineP) base += ' · ★ ' + playerDisplayName(mineP) + (mineP.dead ? ' 탈락' : ' ' + fmtNum(mineP.score) + '점 출전 중');
+        if (LIVE.mode === 'arena') {
+          var fid = currentFollowId();
+          if (fid && LIVE.byId[fid]) {
+            var fp = LIVE.byId[fid].cur;
+            base += ' · 📷 ' + (isMyPlayer(fp) ? '★ ' : '') + playerDisplayName(fp) + ' 추적';
+          } else {
+            base += ' · 🗺 전체 보기';
+          }
+        }
+        note.textContent = base;
       } else if (LIVE.everOk) {
         note.textContent = '실시간 연결이 잠시 끊겨 마지막 화면을 보여 주고 있어요.';
       } else {
@@ -1343,214 +2375,79 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     LIVE.w = w;
     LIVE.h = h;
+    LIVE.dpr = dpr;
     canvas.width = Math.max(1, Math.round(w * dpr));
     canvas.height = Math.max(1, Math.round(h * dpr));
     LIVE.ctx = canvas.getContext('2d');
     if (LIVE.ctx) LIVE.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function lerp(a, b, t) { return a + (b - a) * t; }
-  function lerpSegments(prev, cur, t) {
-    var B = (cur && cur.segments) || [];
-    var A = (prev && prev.segments) || [];
-    var out = [];
-    var m = Math.min(A.length, B.length);
-    for (var i = 0; i < B.length; i++) {
-      var s = B[i];
-      if (!s) continue;
-      if (i < m && A[i]) {
-        out.push({ x: lerp(A[i].x, s.x, t), y: lerp(A[i].y, s.y, t), radius: Number(s.radius) || 18 });
-      } else {
-        out.push({ x: s.x, y: s.y, radius: Number(s.radius) || 18 });
-      }
+  // -------------------- 입력: 지렁이 클릭 · 칩으로 추적 대상 전환 --------------------
+  function bindSpectatorInput() {
+    var canvas = LIVE.canvas;
+    if (canvas && !canvas._wormBound) {
+      canvas._wormBound = true;
+      canvas.style.cursor = 'pointer';
+      canvas.addEventListener('click', function (ev) {
+        var rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var cxp = (ev.clientX - rect.left) * (LIVE.w / rect.width);
+        var cyp = (ev.clientY - rect.top) * (LIVE.h / rect.height);
+        var view = LIVE.view, zoom = view.zoom || 1;
+        var wx = (cxp - LIVE.w / 2) / zoom + view.x;
+        var wy = (cyp - LIVE.h / 2) / zoom + view.y;
+        var bestId = null, bestD = Infinity;
+        for (var id in LIVE.byId) {
+          if (!Object.prototype.hasOwnProperty.call(LIVE.byId, id)) continue;
+          var rec = LIVE.byId[id];
+          if (!rec || !rec.cur || rec.cur.dead || rec.missingAt) continue;
+          var d = Math.hypot((Number(rec.cur.x) || 0) - wx, (Number(rec.cur.y) || 0) - wy);
+          var reach = Math.max(24 / zoom, (Number(rec.cur.radius) || 15) * 1.8);
+          if (d < reach && d < bestD) { bestD = d; bestId = id; }
+        }
+        if (bestId) {
+          setFollowTarget(bestId);
+          var bp = LIVE.byId[bestId].cur;
+          showToast((isMyPlayer(bp) ? '★ ' : '') + playerDisplayName(bp) + ' 추적 시작!');
+        }
+      });
     }
-    return out;
-  }
-  function drawRoundRect(c, x, y, w, h, r) {
-    c.beginPath();
-    c.moveTo(x + r, y);
-    c.arcTo(x + w, y, x + w, y + h, r);
-    c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r);
-    c.arcTo(x, y, x + w, y, r);
-    c.closePath();
-  }
-
-  function drawLiveFrame(nowPerf) {
-    var c = LIVE.ctx;
-    var w = LIVE.w, h = LIVE.h;
-    if (!c || !w || !h) return;
-    var arena = LIVE.arena || DEFAULT_ARENA;
-    var cx = arena.centerX, cy = arena.centerY, R = arena.radius;
-    var sc = (Math.min(w, h) / (R * 2)) * 0.94;
-    var ox = w / 2 - cx * sc;
-    var oy = h / 2 - cy * sc;
-    var px = function (x) { return ox + x * sc; };
-    var py = function (y) { return oy + y * sc; };
-
-    // 1) 배경
-    c.clearRect(0, 0, w, h);
-    var bg = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.72);
-    bg.addColorStop(0, '#181240');
-    bg.addColorStop(0.65, '#0a0820');
-    bg.addColorStop(1, '#050414');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, w, h);
-
-    // 2) 원형 아레나
-    var acx = w / 2, acy = h / 2, ar = R * sc;
-    c.save();
-    c.beginPath();
-    c.arc(acx, acy, ar, 0, TAU);
-    c.fillStyle = 'rgba(24,18,64,.72)';
-    c.fill();
-    c.clip();
-    c.strokeStyle = 'rgba(255,255,255,.055)';
-    c.lineWidth = 1;
-    for (var g = 1; g <= 3; g++) {
-      c.beginPath();
-      c.arc(acx, acy, ar * g / 4, 0, TAU);
-      c.stroke();
+    var controls = $('#spectator-controls');
+    if (controls && !controls._wormBound) {
+      controls._wormBound = true;
+      controls.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.cam-chip') : null;
+        if (!btn) return;
+        if (btn.getAttribute('data-arena') === '1') {
+          LIVE.cam.mode = 'arena';
+          LIVE.cam.followId = null;
+          updateCamChips();
+          renderLiveRoster();
+          updateLiveStatus();
+          showToast('전체 아레나 보기');
+          return;
+        }
+        var id = btn.getAttribute('data-follow-id');
+        if (!id) return;
+        setFollowTarget(id);
+        var rec = LIVE.byId[id];
+        if (rec && rec.cur) showToast((isMyPlayer(rec.cur) ? '★ ' : '') + playerDisplayName(rec.cur) + ' 추적 시작!');
+        updateLiveStatus();
+      });
     }
-    c.beginPath();
-    c.moveTo(acx - ar, acy); c.lineTo(acx + ar, acy);
-    c.moveTo(acx, acy - ar); c.lineTo(acx, acy + ar);
-    c.stroke();
-    c.restore();
-    c.save();
-    c.beginPath();
-    c.arc(acx, acy, ar, 0, TAU);
-    c.lineWidth = 2;
-    c.strokeStyle = 'rgba(255,61,154,.75)';
-    c.stroke();
-    c.beginPath();
-    c.arc(acx, acy, ar - 3, 0, TAU);
-    c.lineWidth = 1;
-    c.strokeStyle = 'rgba(34,230,255,.38)';
-    c.stroke();
-    c.restore();
-
-    // 3) 지렁이들 (보간 → 꼬리부터, 내 피클은 맨 위에)
-    var ids = Object.keys(LIVE.byId);
-    var ordered = [];
-    for (var i = 0; i < ids.length; i++) {
-      var rec = LIVE.byId[ids[i]];
-      var cur = rec && rec.cur;
-      if (!cur || cur.dead) continue;
-      var alpha = 1;
-      if (rec.prev !== rec.cur) {
-        var span = Math.max(120, rec.recvAt - rec.prevRecvAt);
-        alpha = Math.max(0, Math.min(1, (nowPerf - rec.recvAt) / span));
-      }
-      ordered.push({ rec: rec, cur: cur, prev: rec.prev, alpha: alpha, mine: isMyPlayer(cur) });
-    }
-    ordered.sort(function (a, b) { return (a.mine ? 1 : 0) - (b.mine ? 1 : 0); });
-
-    for (var k = 0; k < ordered.length; k++) {
-      var it = ordered[k];
-      var p = it.cur;
-      var t = it.alpha;
-      var hx = lerp(it.prev.x, it.cur.x, t);
-      var hy = lerp(it.prev.y, it.cur.y, t);
-      var segs = lerpSegments(it.prev, it.cur, t);
-      if (!segs.length) segs = [{ x: hx, y: hy, radius: 18 }];
-      segs[0].x = hx;
-      segs[0].y = hy;
-      var headR = Number(segs[0].radius) || 18;
-      var color = playerColorHex(p);
-      var lineW = Math.max(it.mine ? 3.2 : 2.4, 2 * headR * sc);
-
-      c.save();
-      c.lineJoin = 'round';
-      c.lineCap = 'round';
-      if (it.mine) {
-        c.beginPath();
-        c.moveTo(px(segs[0].x), py(segs[0].y));
-        for (var s = 1; s < segs.length; s++) c.lineTo(px(segs[s].x), py(segs[s].y));
-        c.lineWidth = lineW + 6;
-        c.strokeStyle = 'rgba(255,255,255,.18)';
-        c.stroke();
-      }
-      c.beginPath();
-      c.moveTo(px(segs[0].x), py(segs[0].y));
-      for (var s2 = 1; s2 < segs.length; s2++) c.lineTo(px(segs[s2].x), py(segs[s2].y));
-      c.lineWidth = lineW + (it.mine ? 2.2 : 1.4);
-      c.strokeStyle = 'rgba(6,5,20,.72)';
-      c.stroke();
-      c.beginPath();
-      c.moveTo(px(segs[0].x), py(segs[0].y));
-      for (var s3 = 1; s3 < segs.length; s3++) c.lineTo(px(segs[s3].x), py(segs[s3].y));
-      c.lineWidth = lineW;
-      c.strokeStyle = color;
-      c.stroke();
-      c.beginPath();
-      c.moveTo(px(segs[0].x), py(segs[0].y));
-      for (var s4 = 1; s4 < segs.length; s4++) c.lineTo(px(segs[s4].x), py(segs[s4].y));
-      c.lineWidth = Math.max(1, lineW * 0.34);
-      c.strokeStyle = 'rgba(255,255,255,.32)';
-      c.stroke();
-      c.restore();
-
-      // 머리
-      var hcx = px(hx), hcy = py(hy);
-      var hr = Math.max(it.mine ? 4.2 : 3.2, headR * sc * 1.05);
-      var dxh = 0, dyh = 0;
-      if (segs.length > 1) { dxh = hx - segs[1].x; dyh = hy - segs[1].y; }
-      if (!dxh && !dyh) { dxh = Math.cos(Number(p.angle) || 0); dyh = Math.sin(Number(p.angle) || 0); }
-      var ang = Math.atan2(dyh, dxh);
-      c.save();
-      c.translate(hcx, hcy);
-      c.rotate(ang);
-      c.beginPath();
-      c.arc(0, 0, hr, 0, TAU);
-      c.fillStyle = color;
-      c.fill();
-      c.lineWidth = 1.2;
-      c.strokeStyle = 'rgba(8,6,24,.75)';
-      c.stroke();
-      var eyeR = Math.max(0.9, hr * 0.30);
-      for (var e = -1; e <= 1; e += 2) {
-        c.beginPath();
-        c.arc(hr * 0.28, e * hr * 0.42, eyeR, 0, TAU);
-        c.fillStyle = '#fff';
-        c.fill();
-        c.beginPath();
-        c.arc(hr * 0.40, e * hr * 0.42, eyeR * 0.52, 0, TAU);
-        c.fillStyle = '#1b1033';
-        c.fill();
-      }
-      if (p.isBoosting) {
-        c.beginPath();
-        c.arc(hr * 1.25, 0, Math.max(1, hr * 0.4), 0, TAU);
-        c.fillStyle = 'rgba(255,224,102,.9)';
-        c.fill();
-      }
-      c.restore();
-
-      // 이름표 + 점수 (내 피클은 ★)
-      var fs = Math.max(9, Math.min(12.5, w * 0.031));
-      var label = (p.isAI ? '🧠 ' : '👤 ') + (it.mine ? '★ ' : '') + playerDisplayName(p) + ' ' + fmtNum(p.score) + '점';
-      c.save();
-      c.font = '700 ' + fs.toFixed(1) + 'px Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-      c.textBaseline = 'middle';
-      var tw = c.measureText(label).width;
-      var padX = 5, ph = fs + 5;
-      var lw = tw + padX * 2;
-      var lx = hcx - lw / 2;
-      var ly = hcy - hr - ph - 4;
-      if (lx < 4) lx = 4;
-      if (lx + lw > w - 4) lx = w - 4 - lw;
-      if (ly < 32) ly = hcy + hr + 4;
-      if (ly + ph > h - 4) ly = h - 4 - ph;
-      drawRoundRect(c, lx, ly, lw, ph, ph / 2);
-      c.fillStyle = it.mine ? 'rgba(30,18,70,.94)' : 'rgba(8,7,26,.84)';
-      c.fill();
-      c.lineWidth = it.mine ? 1.6 : 1;
-      c.strokeStyle = color;
-      c.stroke();
-      c.fillStyle = it.mine ? '#fff' : '#f2eeff';
-      c.fillText(label, lx + padX, ly + ph / 2 + 0.5);
-      c.restore();
+    var roster = $('#live-roster');
+    if (roster && !roster._wormBound) {
+      roster._wormBound = true;
+      roster.addEventListener('click', function (ev) {
+        var chip = ev.target && ev.target.closest ? ev.target.closest('.roster-chip[data-follow-id]') : null;
+        if (!chip) return;
+        var id = chip.getAttribute('data-follow-id');
+        if (!id) return;
+        setFollowTarget(id);
+        var rec = LIVE.byId[id];
+        if (rec && rec.cur) showToast((isMyPlayer(rec.cur) ? '★ ' : '') + playerDisplayName(rec.cur) + ' 추적 시작!');
+        updateLiveStatus();
+      });
     }
   }
 
@@ -1603,6 +2500,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     LIVE.canvas = $('#spectator-canvas');
     LIVE.running = true;
     resizeLiveCanvas();
+    bindSpectatorInput();
+    updateCamChips();
     updateLiveStatus();
     scheduleLivePoll(0);
     cancelAnimationFrame(LIVE.raf);
