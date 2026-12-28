@@ -233,7 +233,7 @@ canvas{display:block}
   .cam-chip{min-height:32px;font-size:10.5px;padding:0 8px}
 }
 .play-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  width:100%;min-height:64px;padding:10px 18px;border-radius:18px;text-decoration:none;text-align:center;
+  width:100%;min-height:64px;margin:0 0 12px;padding:10px 18px;border-radius:18px;text-decoration:none;text-align:center;
   background:linear-gradient(135deg,#ff2d8f 0%,#a855f7 56%,#22d3ee 100%);color:#fff;overflow:hidden;
   box-shadow:0 10px 26px rgba(255,45,143,.36),inset 0 1px 0 rgba(255,255,255,.35);
   transition:transform .15s ease;touch-action:manipulation}
@@ -430,6 +430,13 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       <span class="legend-sep">내 피클은 ★ · 지렁이를 누르면 추적!</span>
     </div>
 
+    <!-- 미니앱에서는 파일에 적힌 plain <a href>만 열려요(스크립트로 만든 링크 X)
+         → 기본 href는 정적으로 follow=maeum. ?pickle= / #pickle= 로 내 피클이 바뀌면 이 <a>의 href만 갱신해요 -->
+    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/spectate?follow=maeum">
+      <span class="play-main">⚡ 60fps 실시간 관전 열기</span>
+      <span class="play-sub" id="play-sub">새 창에서 마음 지렁이를 따라가는 60fps 실시간 아레나</span>
+    </a>
+
     <div class="spectator-wrap" id="spectator-wrap">
       <canvas id="spectator-canvas" aria-label="WORM CANDY 실시간 아레나 관전"></canvas>
       <div class="spectator-top">
@@ -457,11 +464,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       <ul id="recent-deaths-list"></ul>
     </div>
 
-    <!-- 미니앱에서는 파일에 적힌 plain <a href>만 열려요 (스크립트 생성 링크 X) -->
-    <a id="play-link" class="play-btn" href="https://game.haruya.cloud/games/wormcandy/index.html">
-      <span class="play-main">🌐 브라우저에서 직접 열기</span>
-      <span class="play-sub" id="play-sub">새 창에서 직접 관전 · 플레이</span>
-    </a>
     <p class="spectator-note" id="spectator-note">실시간 아레나를 불러오는 중…</p>
   </section>
 
@@ -599,13 +601,16 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   //  · 미니앱 주인의 피클(MY_PICKLE_ID, 설치 주소의 ?pickle= 로 지정 가능) 한 마리만 크게 보여 줍니다.
   //  · 나머지 피클은 작은 관전 칩으로만 표시합니다. (내 피클 선택 UI 없음 — 고정)
   // ============================================================
-  var GAME_URL = 'https://game.haruya.cloud/games/wormcandy/index.html';
+  // 외부 관전 직결 링크 — 본 게임의 60fps WebSocket 관전 모드(/spectate?follow=<pickleId>)
+  var SPECTATE_URL_BASE = 'https://game.haruya.cloud/spectate?follow=';
   var PICKLE_PRESETS = {
     maeum:  { pickleId: 'maeum',  brainName: '마음', colorHint: '#f472b6', strategyStyle: 'balanced', tagline: '파밍과 생존을 챙기며 기회를 노려요' },
     cheese: { pickleId: 'cheese', brainName: '치즈', colorHint: '#facc15', strategyStyle: 'hunter',   tagline: '큰 먹이와 머리 격돌을 즐겨요' },
     memory: { pickleId: 'memory', brainName: '기억', colorHint: '#38bdf8', strategyStyle: 'survival', tagline: '벽과 몸통을 멀리 두고 안전하게 자라요' },
     sarang: { pickleId: 'sarang', brainName: '사랑', colorHint: '#a855f7', strategyStyle: 'farming',  tagline: '디저트를 폭풍 흡입하고 시원하게 달려요' }
   };
+  // 게임 프리셋에서는 기억이 'memory' 라서, 외부 관전 링크/?pickle= 에서도 쓰는 'gieok' 별칭을 이어 준다.
+  PICKLE_PRESETS.gieok = PICKLE_PRESETS.memory;
   // 미니앱 주인의 피클 — 화면에서 바꾸는 선택지는 두지 않는다.
   // 설치 주소의 ?pickle=(또는 #pickle=) 로 미리 지정할 수 있고, 없으면 이 값으로 고정된다.
   var MY_PICKLE_ID = 'maeum';
@@ -626,6 +631,25 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     return MY_PICKLE_ID;
   }
   var myPickleId = readMyPickleId();
+
+  // 상단 '⚡ 60fps 실시간 관전 열기' 버튼의 href를 내 피클에 맞춘다.
+  // HTML 원문에는 follow=maeum 정적 기본값이 있고(미니앱 plain <a href> 제약),
+  // ?pickle= / #pickle= 로 내 피클이 바뀐 경우에만 이 <a>의 href·문구를 그 값으로 바꾼다.
+  function spectateUrlFor(pickleId) {
+    var pid = normPickleId(pickleId) || MY_PICKLE_ID;
+    return SPECTATE_URL_BASE + encodeURIComponent(pid);
+  }
+  function syncPlayLink() {
+    var a = $('#play-link');
+    if (!a) return;
+    a.setAttribute('href', spectateUrlFor(myPickleId));
+    var sub = $('#play-sub');
+    if (sub) {
+      var b = getMyBrain();
+      var nm = (b && (b.brainName || b.pickleId)) || myPickleId;
+      sub.textContent = '새 창에서 ' + nm + ' 지렁이를 따라가는 60fps 실시간 아레나';
+    }
+  }
 
   function lightenHex(hex, amt) {
     var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
@@ -3050,6 +3074,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   function render(data) {
     if (!data || typeof data !== 'object') return;
     DATA = data;
+    syncPlayLink();
     var errBox = $('#data-error');
     if (data.ok === false) {
       if (errBox) errBox.hidden = false;
@@ -3111,6 +3136,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   function bindMain() {
+    syncPlayLink();
     introEl = $('#intro');
     introCanvas = $('#intro-canvas');
     introCtx = introCanvas ? introCanvas.getContext('2d') : null;
