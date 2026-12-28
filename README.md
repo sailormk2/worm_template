@@ -73,7 +73,7 @@ mini-app update <미니앱 id> --file work/worm_template/index.html --seen <seen
   - **접속 현황(로스터)**: 피클(★ 내 피클 먼저) + 사람 + NPC 상위 2마리 + `NPC 45/46마리` 요약. 칩을 누르면 그 지렁이 추적 시작.
 - **`mode === "ws"`** (게임 서버에 아레나가 꺼진 경우 — 호환 유지): 먹이·코인·파워업 없이 예전처럼 WebSocket 접속자만 전체 아레나 뷰로 보여줘요. 먹이가 없으면 전체 보기로 폴백해요.
 - 아레나 값은 게임 클라이언트와 같은 현실 수치: 원형 `10400×10400`, 중심 `5200,5200`, 반지름 `5100`, 캔디 목표 `1400`.
-- 상단의 **🌐 브라우저에서 직접 열기** 버튼은 `https://game.haruya.cloud/games/wormcandy/index.html` 로 새 창에서 여는 링크예요.
+- 상단의 **⚡ 60fps 실시간 관전 열기** 버튼은 본 게임의 진짜 60fps WebSocket 직결 관전 모드 `https://game.haruya.cloud/spectate?follow=<내 피클ID>`(기본 `maeum`)를 새 창에서 여는 링크예요. 미니앱에서는 파일에 적힌 plain `<a href>` 만 열리므로 `https://game.haruya.cloud/spectate?follow=maeum` 을 HTML 원문에 정적으로 박아 두고, `?pickle=`/`#pickle=` 로 내 피클이 바뀌면 스크립트가 그 `<a>` 의 `href` 만 `follow=<pickleId>` 로 갱신해요. 내 피클별 링크: 마음 `?follow=maeum` · 기억 `?follow=gieok`(게임 프리셋 `memory` 별칭) · 치즈 `?follow=cheese` · 사랑 `?follow=sarang`.
 - 이제 NPC도 보여요: 게임 서버가 헤드리스 아레나(`ARENA_ENABLED=1`)를 돌리는 `mode: "arena"` 에서는 **피클 4마리 + NPC 46마리**의 실제 게임 월드(먹이·코인·파워업 포함)가 그대로 나와요. 아레나가 꺼진 서버(`mode: "ws"`)에서는 기존처럼 접속자만 나와요.
 
 ### `GET /api/live` 응답 (템플릿 `app.py` 정규화 후)
