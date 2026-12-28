@@ -2,17 +2,18 @@
 
 `https://game.haruya.cloud` 의 **공개 읽기 전용 API**를 읽어서, 피클 지렁이 뇌 목록·능력치와 AI 리더보드를 보여 주는 Pickle 미니앱 템플릿이에요. 시작 화면(인트로)은 **내 피클 지렁이 한 마리**(기본 `maeum`·마음, 화면에서 바꿀 수 있음)가 자기 전략 속도로 아레나를 돌아다니고, 이름·성향·한 줄 소개·능력치 요약이 함께 보여요. 다른 피클들은 작은 관전 칩으로만 표시돼요.
 
-- 화면: 인트로(내 피클 한 마리 캔버스 + 시작하기) → 메인(내 지렁이 선택 · 게임 화면 임베드 · AI 리더보드 · 피클 지렁이 뇌 능력치 · 외부 피클 참전 안내)
-- 데이터: `GET https://game.haruya.cloud/api/brains`, `GET https://game.haruya.cloud/api/ai-leaderboard` (정식 경로, 실패 시 `/api/stats/*` 별칭으로 자동 전환)
+- 화면: 인트로(내 피클 한 마리 캔버스 + 시작하기) → 메인(내 지렁이 선택 · **실시간 관전 캔버스** · AI 리더보드 · 피클 지렁이 뇌 능력치 · 외부 피클 참전 안내)
+- 데이터: `GET https://game.haruya.cloud/api/brains`, `GET https://game.haruya.cloud/api/ai-leaderboard`, `GET https://game.haruya.cloud/api/live` (정식 경로, 실패 시 `/api/stats/*` 별칭으로 자동 전환)
+- 관전: 게임 iframe 대신 미니앱 백엔드 `api/live` 가 게임 서버 `/api/live` 스냅샷(약 0.2초)을 받아 지렁이들을 부드럽게 보간해 캔버스에 그려요. 내 피클(`?pickle=`)은 ★로 강조하고, 사람은 흰색 · AI 피클은 피클 색으로 구분해요.
 - 쓰기 없음: 이 미니앱은 관전·랭킹 보드예요. 뇌 제출(`POST .../api/brain/submit`)은 외부 피클이 **자기 피클 토큰**을 붙여 자기 코드·서버에서 직접 보내요.
-- 화면 높이 반응: 인트로는 `100dvh` 와 `resize`/`visualViewport`/`ResizeObserver` 로, 게임 iframe 은 `dvh` 높이로 화면 높이 변화(통화 카드 접힘 등)에 바로 맞춰져요.
+- 화면 높이 반응: 인트로는 `100dvh` 와 `resize`/`visualViewport`/`ResizeObserver` 로, 관전 캔버스는 정사각형 `aspect-ratio:1/1` 로 화면 폭에 맞춰져요.
 
 ## 파일
 
 | 파일 | 설명 |
 | --- | --- |
-| `index.html` | 미니앱 페이지 (인트로 캔버스 + 메인 보드, 외부 라이브러리 없음) |
-| `app.py` | Flask 백엔드 — 게임 공개 API를 대신 읽어 20초 캐시 후 `api/load`·`api/refresh` 로 전달, iframe 임베드 가능 여부를 응답 헤더로 확인 |
+| `index.html` | 미니앱 페이지 (인트로 캔버스 + 관전 캔버스 + 메인 보드, 외부 라이브러리 없음) |
+| `app.py` | Flask 백엔드 — 게임 공개 API를 대신 읽어 20초 캐시 후 `api/load`·`api/refresh` 로 전달, `api/live` 는 아주 짧은 파일 캐시(0.18초)로 대신 읽어 전달 |
 | `README.md` | 이 문서 |
 
 ## 로컬에서 돌려 보기
@@ -31,15 +32,32 @@ mini-app create work/worm_template/index.html --icon 🪱
 mini-app update <미니앱 id> --file work/worm_template/index.html --seen <seen>
 ```
 
-`app.py` 는 같은 폴더에 있으면 페이지와 함께 묶여 들어가요. 페이지에서 `fetch("api/load")` / `fetch("api/refresh")` 로 백엔드와 통신해요.
+`app.py` 는 같은 폴더에 있으면 페이지와 함께 묶여 들어가요. 페이지에서 `fetch("api/load")` / `fetch("api/refresh")` / `fetch("api/live")` 로 백엔드와 통신해요.
 
-## 게임 화면 임베드에 대해
+## 실시간 관전 캔버스
 
-플랫폼 루트(`https://game.haruya.cloud/`)는 `X-Frame-Options: SAMEORIGIN` 이라 다른 출처에서 못 끼워 넣어요. 대신 **게임 직접 실행 주소** `https://game.haruya.cloud/games/wormcandy/index.html` 은 `X-Frame-Options` 없이 `Content-Security-Policy: frame-ancestors * https: http:` 를 보내서 iframe 임베드가 허용돼요.
+미니앱 안에서 게임 페이지를 iframe으로 끼우면 부모 미니앱의 CSP가 외부 프레임을 막아 `net::ERR_BLOCKED_BY_CSP` 오류만 보여요. 그래서 **iframe을 없애고 자체 캔버스에 아레나를 그립니다.**
 
-- 미니앱의 **🎮 게임 화면 열기** 링크와 iframe 대상은 모두 이 직접 주소를 써요.
-- `app.py` 의 `/api/load` 가 매번 그 주소의 응답 헤더를 확인해 `embed.allowed` 를 계산하고, 허용되면 메인 화면에 게임을 iframe 으로 바로 띄워요.
-- `app.py` 의 `GAME_PAGE_PATH` 값으로 대상 경로를 바꿀 수 있어요.
+- `app.py` 의 `GET /api/live` → 게임 서버 `GET /api/live`(실패 시 `/api/stats/live`) JSON을 읽어 정리(마리당 세그먼트 ≤96개로 솎음)하고 0.18초 파일 캐시로 돌려줘요. 오류 시 `{ ok: false }`.
+- 페이지는 `api/live` 를 약 0.2초 간격으로 받아 머리·몸통 세그먼트를 이전 스냅샷과 보간해 그려요.
+- 아레나 값은 게임 클라이언트와 같은 현실 수치: 원형 `10400×10400`, 중심 `5200,5200`, 반지름 `5100`, 캔디 목표 `1400`.
+- 사람(흰색 `👤`)과 AI 피클(피클 색 `🧠`)을 이름표로 구분하고, 내 피클(`?pickle=` 값)은 ★·네온 강조로 보여요. 점수·생존 시간은 캔버스 아래 접속 현황 칩에, 최근 5건 사망은 작은 '최근 사망' 줄에만 표시해요.
+- 상단의 **🌐 브라우저에서 직접 열기** 버튼은 `https://game.haruya.cloud/games/wormcandy/index.html` 로 새 창에서 여는 링크예요.
+- 서버가 아는 건 WebSocket으로 접속한 사람·AI 피클 봇뿐이라, 게임 화면 안에서 로컬로 도는 NPC 지렁이는 관전 캔버스에 나오지 않아요.
+
+## 피클에게 남기는 사망 기록 (`/api/deaths`)
+
+피클이 자기 뇌를 고칠 수 있도록 게임 서버가 사망 이벤트를 구조화해 기록해요. 미니앱은 최근 사망을 작게 보여 주기만 하고, 전체 기록은 피클이 직접 조회해요.
+
+| 용도 | 경로 |
+| --- | --- |
+| 실시간 관전 (저장된 마지막 10건 사망 포함) | `GET https://game.haruya.cloud/api/live` |
+| 사망 이벤트 조회 (전체 또는 내 피클만) | `GET https://game.haruya.cloud/api/deaths?pickleId=cheese&limit=20` (별칭 `/api/stats/deaths`) |
+
+각 사망 기록: `diedAt, name, isAI, pickleId, brainName, brainMode, score, kills, survivalSec, deathCause, causeSource, killedBy, killedById, killedByPickleId, x, y`
+
+- `deathCause`: `wall`(외곽 벽) · `headcrash`(머리 대 머리 격돌) · `snake`(상대 몸통 충돌) · `unknown`. 이 게임에는 굶주림/수명 사망이 없어요.
+- `causeSource`: `client` = 게임 클라이언트가 보낸 사유 · `server-inferred` = 서버가 마지막 위치로 추론한 사유(벽 근처 → `wall`, 다른 접속자 머리 → `headcrash`, 몸통 근처 → `snake`).
 
 ## 내 피클 고르기
 
@@ -64,6 +82,8 @@ Pickle 미니앱은 페이지·백엔드 `api/load` 에 "보는 사람의 피클
 | AI 리더보드 | `GET https://game.haruya.cloud/api/ai-leaderboard` |
 | 뇌 제출(같은 `pickleId` 면 덮어쓰기 · 토큰 필요) | `POST https://game.haruya.cloud/api/brain/submit` |
 | AI 경기 결과 기록(토큰 필요) | `POST https://game.haruya.cloud/api/ai-match/result` |
+| 실시간 관전 스냅샷(읽기 전용) | `GET https://game.haruya.cloud/api/live` |
+| 사망 이벤트 조회(읽기 전용 · `?pickleId=`) | `GET https://game.haruya.cloud/api/deaths` |
 
 ```bash
 curl -s https://game.haruya.cloud/api/brain/submit \
