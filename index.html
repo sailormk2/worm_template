@@ -157,41 +157,41 @@ canvas{display:block}
 .legend-chip.human{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.20);color:#fff}
 .legend-chip.ai{background:rgba(34,230,255,.12);border:1px solid rgba(34,230,255,.48);color:#8ef1ff}
 .legend-sep{color:var(--faint);font-weight:600;margin-left:2px}
-.embed-slot{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#060614;margin-bottom:12px}
-.embed-slot iframe{display:block;width:100%;height:clamp(200px,56dvh,640px);border:0;background:#060614}
-.arena{position:relative;overflow:hidden;border-radius:20px;padding:20px 16px 16px;text-align:center;margin-bottom:12px;
-  background:
-    radial-gradient(115% 95% at 50% 0%, rgba(255,61,154,.30), transparent 62%),
-    radial-gradient(90% 90% at 100% 100%, rgba(34,230,255,.22), transparent 58%),
-    radial-gradient(75% 75% at 0% 100%, rgba(176,107,255,.22), transparent 58%),
-    #0a0826;
-  border:1px solid rgba(255,255,255,.12)}
-.arena::before{content:'';position:absolute;inset:0;pointer-events:none;
-  background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-  background-size:36px 36px;mask-image:radial-gradient(90% 80% at 50% 40%, #000 30%, transparent 100%);
-  -webkit-mask-image:radial-gradient(90% 80% at 50% 40%, #000 30%, transparent 100%)}
-.arena-candies{position:absolute;inset:0;pointer-events:none;font-size:20px;line-height:1}
-.arena-candies span{position:absolute;opacity:.75;animation:floaty 5.5s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,255,255,.25))}
-.arena-candies span:nth-child(1){left:6%;top:12%;animation-delay:0s}
-.arena-candies span:nth-child(2){right:8%;top:16%;animation-delay:-1.2s;font-size:23px}
-.arena-candies span:nth-child(3){left:13%;bottom:16%;animation-delay:-2.4s}
-.arena-candies span:nth-child(4){right:12%;bottom:20%;animation-delay:-3.1s;font-size:22px}
-.arena-candies span:nth-child(5){left:44%;top:6%;animation-delay:-1.8s;font-size:15px}
-.arena-candies span:nth-child(6){right:30%;top:52%;animation-delay:-4s;font-size:14px}
-@keyframes floaty{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-9px) rotate(10deg)}}
-.live-chip{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;
-  letter-spacing:.4px;color:#ffd9ee;background:rgba(10,8,30,.62);border:1px solid rgba(255,61,154,.5);
-  border-radius:999px;padding:5px 11px;margin-bottom:12px}
+.spectator-wrap{position:relative;width:100%;max-width:520px;margin:0 auto 10px;aspect-ratio:1/1;
+  border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#070617;
+  box-shadow:0 10px 28px rgba(0,0,0,.4), inset 0 0 46px rgba(0,0,0,.55)}
+.spectator-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.spectator-top{position:absolute;left:8px;right:8px;top:8px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+.live-chip{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;
+  letter-spacing:.4px;color:#ffd9ee;background:rgba(10,8,30,.72);border:1px solid rgba(255,61,154,.55);
+  border-radius:999px;padding:4px 9px;margin:0}
 .live-chip i{width:7px;height:7px;border-radius:50%;background:#ff3d9a;box-shadow:0 0 8px #ff3d9a;animation:blinkDot 1.3s ease-in-out infinite}
+.live-chip.off{border-color:rgba(255,255,255,.25);color:var(--dim)}
+.live-chip.off i{background:#8b8ba7;box-shadow:none;animation:none}
 @keyframes blinkDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
-.arena-title{position:relative;margin:0 0 14px;font-family:'Jua',sans-serif;font-weight:400;
-  font-size:clamp(18px,5vw,24px);line-height:1.35;color:#fff;
-  text-shadow:0 0 18px rgba(255,61,154,.45),0 2px 0 rgba(0,0,0,.4)}
-.arena-players{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
-.player-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:#fff;
-  background:rgba(8,7,26,.62);border:1px solid rgba(var(--c-rgb),.55);border-radius:999px;padding:5px 11px;
-  box-shadow:0 0 12px rgba(var(--c-rgb),.25)}
-.player-chip i{width:8px;height:8px;border-radius:50%;background:rgb(var(--c-rgb));box-shadow:0 0 6px rgb(var(--c-rgb))}
+.spectator-count{font-size:10.5px;font-weight:800;color:#fff;background:rgba(8,7,26,.72);
+  border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.spectator-empty{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  text-align:center;font-size:13px;font-weight:800;color:var(--dim);background:rgba(7,6,26,.35);padding:44px 20px 20px;line-height:1.5}
+.spectator-empty .big{font-size:32px;line-height:1}
+.spectator-empty small{font-size:11px;font-weight:600;color:var(--faint)}
+.live-roster{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.roster-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:11.5px;font-weight:800;color:#fff;
+  background:rgba(8,7,26,.62);border:1px solid rgba(var(--c-rgb),.5);border-radius:999px;padding:4px 9px;
+  box-shadow:0 0 10px rgba(var(--c-rgb),.16)}
+.roster-chip.mine{border-color:rgb(var(--c-rgb));background:rgba(var(--c-rgb),.2);box-shadow:0 0 14px rgba(var(--c-rgb),.5)}
+.roster-chip.dead{opacity:.55;border-style:dashed}
+.roster-chip i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c-rgb));box-shadow:0 0 6px rgb(var(--c-rgb));flex:none}
+.roster-chip b{color:#ffe066;font-weight:800;font-variant-numeric:tabular-nums}
+.roster-chip small{font-weight:700;color:var(--dim);font-size:10.5px;white-space:nowrap}
+.recent-deaths{margin:0 0 10px;padding:8px 10px;border-radius:14px;background:rgba(8,7,26,.5);border:1px solid rgba(255,255,255,.08)}
+.recent-deaths-head{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:3px}
+.recent-deaths-head span{font-size:10px;font-weight:600;color:var(--faint)}
+.recent-deaths ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.recent-deaths li{font-size:10.5px;line-height:1.45;color:var(--dim);display:flex;flex-wrap:wrap;gap:1px 5px;align-items:baseline}
+.recent-deaths li b{color:#fff;font-weight:800}
+.recent-deaths li .rd-cause{color:#ffd9ee}
+.recent-deaths li .rd-killer{color:#9fe9ff}
 .play-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   width:100%;min-height:64px;padding:10px 18px;border-radius:18px;text-decoration:none;text-align:center;
   background:linear-gradient(135deg,#ff2d8f 0%,#a855f7 56%,#22d3ee 100%);color:#fff;overflow:hidden;
@@ -204,7 +204,7 @@ canvas{display:block}
 @keyframes shine{0%,55%{left:-60%}100%{left:130%}}
 .play-main{font-family:'Jua',sans-serif;font-size:19px;letter-spacing:.2px;text-shadow:0 1px 0 rgba(0,0,0,.25)}
 .play-sub{font-size:11.5px;font-weight:700;opacity:.92}
-.embed-note{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--dim);text-align:center}
+.spectator-note{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--dim);text-align:center;min-height:1.5em}
 
 /* 리더보드 */
 .leader-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -339,7 +339,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 @media (prefers-reduced-motion: reduce){
-  .logo,.tap-hint,.play-btn::after,.arena-candies span,.live-chip i{animation:none}
+  .logo,.tap-hint,.play-btn::after,.live-chip i{animation:none}
   .bar i{transition:none}
   .intro{transition:opacity .2s linear;transform:none}
   .intro.out{transform:none}
@@ -396,7 +396,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       <span class="count-chip" id="my-choice-label">마음</span>
     </div>
     <div id="my-chooser" class="my-chooser"></div>
-    <p class="embed-note my-chooser-note">내 피클을 누르면 시작 화면과 관전 정보가 그 피클 기준으로 바뀌어요.</p>
+    <p class="spectator-note my-chooser-note">내 피클을 누르면 시작 화면과 관전 정보가 그 피클 기준으로 바뀌어요.</p>
   </section>
 
   <!-- 게임 / 관전 -->
@@ -404,24 +404,35 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     <div class="legend-row">
       <span class="legend-chip human">👤 사람</span>
       <span class="legend-chip ai">🧠 AI 피클</span>
-      <span class="legend-sep">이름표로 구분돼요</span>
+      <span class="legend-sep">이름표로 구분돼요 · 내 피클은 ★</span>
     </div>
 
-    <div id="embed-slot" class="embed-slot" hidden></div>
+    <div class="spectator-wrap" id="spectator-wrap">
+      <canvas id="spectator-canvas" aria-label="WORM CANDY 실시간 아레나 관전"></canvas>
+      <div class="spectator-top">
+        <span class="live-chip" id="live-chip"><i></i><span id="live-chip-text">LIVE 관전</span></span>
+        <span class="spectator-count" id="spectator-count">0마리</span>
+      </div>
+      <div class="spectator-empty" id="spectator-empty">
+        <span class="big">🪱</span>
+        지금 아레나에 들어온 지렁이가 없어요<br>
+        <small>누군가 게임에 접속하면 여기에 바로 나타나요</small>
+      </div>
+    </div>
 
-    <div id="arena-panel" class="arena">
-      <div class="arena-candies" aria-hidden="true"><span>🍩</span><span>🍭</span><span>🧁</span><span>🍬</span><span>✨</span><span>⭐</span></div>
-      <span class="live-chip"><i></i>LIVE · 60FPS 아레나</span>
-      <h3 class="arena-title">사람과 AI 피클 지렁이가<br>실시간으로 겨루는 중!</h3>
-      <div id="arena-players" class="arena-players"></div>
+    <div class="live-roster" id="live-roster" aria-label="아레나 접속 현황"></div>
+
+    <div class="recent-deaths" id="recent-deaths" hidden>
+      <div class="recent-deaths-head">🪦 최근 사망 <span>피클 뇌 개선용 기록 · <code>GET /api/deaths?pickleId=</code></span></div>
+      <ul id="recent-deaths-list"></ul>
     </div>
 
     <!-- 미니앱에서는 파일에 적힌 plain <a href>만 열려요 (스크립트 생성 링크 X) -->
     <a id="play-link" class="play-btn" href="https://game.haruya.cloud/games/wormcandy/index.html">
-      <span class="play-main">🎮 게임 화면 열기</span>
-      <span class="play-sub" id="play-sub">새 창에서 60FPS 실시간 관전 · 플레이</span>
+      <span class="play-main">🌐 브라우저에서 직접 열기</span>
+      <span class="play-sub" id="play-sub">새 창에서 직접 관전 · 플레이</span>
     </a>
-    <p class="embed-note" id="embed-note">실시간 아레나를 불러오는 중…</p>
+    <p class="spectator-note" id="spectator-note">실시간 아레나를 불러오는 중…</p>
   </section>
 
   <!-- AI 리더보드 -->
@@ -982,6 +993,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         });
       }
     }
+    startLiveSpectator();
     barsAnimated = true;
     setTimeout(function () {
       if (introState.done) introEl.hidden = true;
@@ -1077,6 +1089,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       saveMyPickle(id);
       try { if (history.replaceState) history.replaceState(null, '', location.pathname); } catch (e2) {}
       updateIntroInfo();
+      renderLiveRoster();
+      updateLiveStatus();
       if (!introState.done) {
         resizeIntro();
         if (!introState.running) drawIntro(reducedMotion ? 0.9 : (performance.now() - introState.t0) / 1000);
@@ -1107,44 +1121,498 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     return map;
   }
 
-  function renderGame(brains, embed) {
-    var players = $('#arena-players');
-    if (players) {
-      var html = '';
-      for (var i = 0; i < brains.length; i++) {
-        var b = brains[i];
-        html += '<span class="player-chip" style="--c-rgb:' + hexToRgb(b.colorHint) + '"><i></i>' + esc(b.brainName) + '</span>';
+  // ============================================================
+  // 실시간 관전 캔버스 — api/live(약 0.2초 간격)를 부드럽게 보간해 그린다
+  //  · iframe은 부모 미니앱 CSP가 막아서(net::ERR_BLOCKED_BY_CSP) 자체 캔버스로 대신한다.
+  //  · 점수·생존 시간은 아레나 접속 현황(로스터)에, 사망 사유는 작은 '최근 사망' 줄에만 보인다.
+  // ============================================================
+  var LIVE_POLL_MS = 200;
+  var LIVE_ROSTER_MS = 1000;
+  var LIVE_DEATHS_MS = 1500;
+  var DEFAULT_ARENA = { width: 10400, height: 10400, shape: 'circle', radius: 5100, centerX: 5200, centerY: 5200 };
+  var HUMAN_COLOR = '#e9e5ff';
+  var AI_FALLBACK_COLOR = '#22e6ff';
+  var DEATH_CAUSE_TEXT = {
+    wall: '외곽 벽에 부딪힘',
+    headcrash: '머리 대 머리 격돌',
+    snake: '상대 몸통에 부딪힘',
+    unknown: '알 수 없음'
+  };
+  var LIVE = {
+    running: false,
+    timer: 0,
+    inFlight: false,
+    ok: false,
+    everOk: false,
+    error: '',
+    arena: DEFAULT_ARENA,
+    list: [],
+    recentDeaths: [],
+    byId: {},
+    lastRosterAt: 0,
+    lastDeathAt: 0,
+    lastOkAt: 0,
+    raf: 0,
+    canvas: null,
+    ctx: null,
+    w: 0,
+    h: 0
+  };
+
+  function brainByPickle(pickleId) {
+    var list = (DATA && Array.isArray(DATA.brains)) ? DATA.brains : [];
+    var id = normPickleId(pickleId);
+    if (id) {
+      for (var i = 0; i < list.length; i++) {
+        if (normPickleId(list[i].pickleId) === id) return list[i];
       }
-      players.innerHTML = html || '<span class="player-chip" style="--c-rgb:255,255,255"><i></i>참전 피클을 기다리는 중</span>';
+      if (PICKLE_PRESETS[id]) return PICKLE_PRESETS[id];
+    }
+    return null;
+  }
+  function hashColor(seed) {
+    var s = String(seed || 'worm');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    var pal = ['#c084fc', '#f472b6', '#38bdf8', '#facc15', '#4ade80', '#fb7185'];
+    return pal[h % pal.length];
+  }
+  function playerColorHex(p) {
+    if (!p || !p.isAI) return HUMAN_COLOR;
+    var b = brainByPickle(p.pickleId);
+    return (b && b.colorHint) || hashColor(p.pickleId || p.brainName || p.name) || AI_FALLBACK_COLOR;
+  }
+  function isMyPlayer(p) {
+    return !!(p && p.isAI && normPickleId(p.pickleId) === myPickleId);
+  }
+  function playerDisplayName(p) {
+    if (!p) return '';
+    if (p.isAI) return p.brainName || p.name || 'AI 피클';
+    return p.name || '지렁이';
+  }
+  function deathCauseText(d) {
+    var t = DEATH_CAUSE_TEXT[d.deathCause] || DEATH_CAUSE_TEXT.unknown;
+    if (d.causeSource === 'server-inferred') t += ' (추정)';
+    return t;
+  }
+
+  function applyLive(d) {
+    var nowPerf = performance.now();
+    LIVE.ok = true;
+    LIVE.everOk = true;
+    LIVE.error = '';
+    LIVE.lastOkAt = Date.now();
+    var arena = d.arena && typeof d.arena === 'object' ? d.arena : null;
+    if (arena) {
+      LIVE.arena = {
+        width: Number(arena.width) || DEFAULT_ARENA.width,
+        height: Number(arena.height) || DEFAULT_ARENA.height,
+        shape: arena.shape || 'circle',
+        radius: Number(arena.radius) || DEFAULT_ARENA.radius,
+        centerX: (arena.centerX != null ? Number(arena.centerX) : DEFAULT_ARENA.centerX),
+        centerY: (arena.centerY != null ? Number(arena.centerY) : DEFAULT_ARENA.centerY)
+      };
+    }
+    LIVE.list = Array.isArray(d.players) ? d.players : [];
+    LIVE.recentDeaths = Array.isArray(d.recentDeaths) ? d.recentDeaths : [];
+
+    var seen = {};
+    for (var i = 0; i < LIVE.list.length; i++) {
+      var p = LIVE.list[i];
+      if (!p || !p.id) continue;
+      seen[p.id] = 1;
+      var rec = LIVE.byId[p.id];
+      if (!rec) {
+        rec = LIVE.byId[p.id] = {
+          prev: p, cur: p,
+          recvAt: nowPerf, prevRecvAt: nowPerf,
+          aliveSince: Date.now(), dead: !!p.dead
+        };
+      } else {
+        rec.prev = rec.cur;
+        rec.prevRecvAt = rec.recvAt;
+        rec.cur = p;
+        rec.recvAt = nowPerf;
+        if (rec.dead && !p.dead) rec.aliveSince = Date.now();
+        rec.dead = !!p.dead;
+      }
+    }
+    for (var id in LIVE.byId) {
+      if (Object.prototype.hasOwnProperty.call(LIVE.byId, id) && !seen[id]) delete LIVE.byId[id];
     }
 
-    var slot = $('#embed-slot');
-    var panel = $('#arena-panel');
-    var note = $('#embed-note');
-    var sub = $('#play-sub');
-    var url = (embed && embed.url) || GAME_URL;
-    if (embed && embed.allowed) {
-      // 게임 서버가 끼워넣기를 허용했을 때만 iframe 표시
-      // (30초 새로고침마다 다시 만들지 않고 같은 주소면 그대로 둬서 게임이 끊기지 않게 한다)
-      if (slot) {
-        var curFrame = slot.querySelector('iframe');
-        if (!curFrame || curFrame.getAttribute('src') !== url) {
-          slot.innerHTML = '<iframe src="' + esc(url) + '" title="WORM CANDY 실시간 아레나" loading="lazy" allow="fullscreen; autoplay"></iframe>';
-        }
-        slot.hidden = false;
-      }
-      if (panel) panel.hidden = true;
-      if (note) note.textContent = '아레나를 이 화면 안에 바로 띄웠어요. 아래 버튼으로 새 창에서도 열 수 있어요.';
-      if (sub) sub.textContent = '새 창에서도 크게 보기';
-    } else {
-      if (slot) { slot.hidden = true; slot.innerHTML = ''; }
-      if (panel) panel.hidden = false;
-      if (note) {
-        var reason = (embed && embed.reason) ? ' (' + embed.reason + ')' : '';
-        note.textContent = '게임 서버가 다른 화면 안에 끼워 넣는 걸 막고 있어요' + reason + '. 버튼을 누르면 새 창에서 바로 열려요.';
-      }
-      if (sub) sub.textContent = '새 창에서 60FPS 실시간 관전 · 플레이';
+    var now = Date.now();
+    if (now - LIVE.lastRosterAt >= LIVE_ROSTER_MS) {
+      LIVE.lastRosterAt = now;
+      renderLiveRoster();
     }
+    if (now - LIVE.lastDeathAt >= LIVE_DEATHS_MS) {
+      LIVE.lastDeathAt = now;
+      renderRecentDeaths();
+    }
+    updateLiveStatus();
+  }
+
+  function renderLiveRoster() {
+    var box = $('#live-roster');
+    if (!box) return;
+    var rows = LIVE.list.slice().sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0); });
+    var nowDt = Date.now();
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+      var p = rows[i];
+      var rgb = hexToRgb(playerColorHex(p));
+      var mine = isMyPlayer(p);
+      var rec = LIVE.byId[p.id];
+      var aliveSec = rec ? Math.max(0, (nowDt - rec.aliveSince) / 1000) : 0;
+      var nm = (p.isAI ? '🧠 ' : '👤 ') + (mine ? '★ ' : '') + esc(playerDisplayName(p));
+      html += '<span class="roster-chip' + (mine ? ' mine' : '') + (p.dead ? ' dead' : '') + '" style="--c-rgb:' + rgb + '">' +
+        '<i></i>' + nm +
+        (p.dead ? '<small>💀 탈락</small>' :
+          '<b>' + esc(fmtNum(p.score)) + '점</b>' +
+          '<small>⚔' + esc(fmtNum(p.kills)) + ' · ⏱ ' + esc(fmtSurvival(aliveSec)) + '</small>') +
+      '</span>';
+    }
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
+  function renderRecentDeaths() {
+    var wrap = $('#recent-deaths');
+    var ul = $('#recent-deaths-list');
+    if (!wrap || !ul) return;
+    var list = LIVE.recentDeaths || [];
+    if (!list.length) { wrap.hidden = true; ul.innerHTML = ''; return; }
+    wrap.hidden = false;
+    var html = '';
+    for (var i = 0; i < list.length && i < 5; i++) {
+      var d = list[i];
+      var who = (d.isAI ? '🧠 ' : '👤 ') + esc(d.brainName || d.name || '지렁이');
+      var parts = '<b>' + who + '</b>' +
+        '<span>' + esc(fmtNum(d.score)) + '점</span>' +
+        '<span>⏱ ' + esc(fmtSurvival(d.survivalSec)) + '</span>' +
+        '<span class="rd-cause">' + esc(deathCauseText(d)) + '</span>';
+      if (d.killedBy) parts += '<span class="rd-killer">→ ' + esc(d.killedBy) + '</span>';
+      html += '<li>' + parts + '</li>';
+    }
+    if (ul.innerHTML !== html) ul.innerHTML = html;
+  }
+
+  function updateLiveStatus() {
+    var chip = $('#live-chip');
+    var chipText = $('#live-chip-text');
+    var count = $('#spectator-count');
+    var empty = $('#spectator-empty');
+    var note = $('#spectator-note');
+    var alive = 0;
+    for (var i = 0; i < LIVE.list.length; i++) if (!LIVE.list[i].dead) alive++;
+    if (count) count.textContent = alive + '마리';
+    if (chip) chip.classList.toggle('off', !LIVE.ok);
+    if (chipText) chipText.textContent = LIVE.ok ? 'LIVE 관전' : '연결 대기';
+    if (empty) empty.hidden = LIVE.list.length > 0;
+    if (note) {
+      if (LIVE.ok) {
+        var dt = new Date(LIVE.lastOkAt || Date.now());
+        var hh = String(dt.getHours()).padStart(2, '0');
+        var mm = String(dt.getMinutes()).padStart(2, '0');
+        var ss = String(dt.getSeconds()).padStart(2, '0');
+        var mineP = null;
+        for (var id in LIVE.byId) {
+          if (Object.prototype.hasOwnProperty.call(LIVE.byId, id) && LIVE.byId[id] && isMyPlayer(LIVE.byId[id].cur)) {
+            mineP = LIVE.byId[id].cur;
+            break;
+          }
+        }
+        var base = '실시간 관전 · 0.2초마다 갱신 (' + hh + ':' + mm + ':' + ss + ')';
+        note.textContent = mineP
+          ? (base + ' · ★ ' + playerDisplayName(mineP) + (mineP.dead ? ' 탈락' : ' 출전 중'))
+          : base;
+      } else if (LIVE.everOk) {
+        note.textContent = '실시간 연결이 잠시 끊겨 마지막 화면을 보여 주고 있어요.';
+      } else {
+        note.textContent = '실시간 관전을 불러오는 중… (보기 전용 링크에서는 갱신이 멈춰요)';
+      }
+    }
+  }
+
+  function resizeLiveCanvas() {
+    var canvas = LIVE.canvas;
+    var wrap = $('#spectator-wrap');
+    if (!canvas || !wrap) return;
+    var w = wrap.clientWidth || 320;
+    var h = wrap.clientHeight || w;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    LIVE.w = w;
+    LIVE.h = h;
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    LIVE.ctx = canvas.getContext('2d');
+    if (LIVE.ctx) LIVE.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpSegments(prev, cur, t) {
+    var B = (cur && cur.segments) || [];
+    var A = (prev && prev.segments) || [];
+    var out = [];
+    var m = Math.min(A.length, B.length);
+    for (var i = 0; i < B.length; i++) {
+      var s = B[i];
+      if (!s) continue;
+      if (i < m && A[i]) {
+        out.push({ x: lerp(A[i].x, s.x, t), y: lerp(A[i].y, s.y, t), radius: Number(s.radius) || 18 });
+      } else {
+        out.push({ x: s.x, y: s.y, radius: Number(s.radius) || 18 });
+      }
+    }
+    return out;
+  }
+  function drawRoundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function drawLiveFrame(nowPerf) {
+    var c = LIVE.ctx;
+    var w = LIVE.w, h = LIVE.h;
+    if (!c || !w || !h) return;
+    var arena = LIVE.arena || DEFAULT_ARENA;
+    var cx = arena.centerX, cy = arena.centerY, R = arena.radius;
+    var sc = (Math.min(w, h) / (R * 2)) * 0.94;
+    var ox = w / 2 - cx * sc;
+    var oy = h / 2 - cy * sc;
+    var px = function (x) { return ox + x * sc; };
+    var py = function (y) { return oy + y * sc; };
+
+    // 1) 배경
+    c.clearRect(0, 0, w, h);
+    var bg = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.72);
+    bg.addColorStop(0, '#181240');
+    bg.addColorStop(0.65, '#0a0820');
+    bg.addColorStop(1, '#050414');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    // 2) 원형 아레나
+    var acx = w / 2, acy = h / 2, ar = R * sc;
+    c.save();
+    c.beginPath();
+    c.arc(acx, acy, ar, 0, TAU);
+    c.fillStyle = 'rgba(24,18,64,.72)';
+    c.fill();
+    c.clip();
+    c.strokeStyle = 'rgba(255,255,255,.055)';
+    c.lineWidth = 1;
+    for (var g = 1; g <= 3; g++) {
+      c.beginPath();
+      c.arc(acx, acy, ar * g / 4, 0, TAU);
+      c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(acx - ar, acy); c.lineTo(acx + ar, acy);
+    c.moveTo(acx, acy - ar); c.lineTo(acx, acy + ar);
+    c.stroke();
+    c.restore();
+    c.save();
+    c.beginPath();
+    c.arc(acx, acy, ar, 0, TAU);
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(255,61,154,.75)';
+    c.stroke();
+    c.beginPath();
+    c.arc(acx, acy, ar - 3, 0, TAU);
+    c.lineWidth = 1;
+    c.strokeStyle = 'rgba(34,230,255,.38)';
+    c.stroke();
+    c.restore();
+
+    // 3) 지렁이들 (보간 → 꼬리부터, 내 피클은 맨 위에)
+    var ids = Object.keys(LIVE.byId);
+    var ordered = [];
+    for (var i = 0; i < ids.length; i++) {
+      var rec = LIVE.byId[ids[i]];
+      var cur = rec && rec.cur;
+      if (!cur || cur.dead) continue;
+      var alpha = 1;
+      if (rec.prev !== rec.cur) {
+        var span = Math.max(120, rec.recvAt - rec.prevRecvAt);
+        alpha = Math.max(0, Math.min(1, (nowPerf - rec.recvAt) / span));
+      }
+      ordered.push({ rec: rec, cur: cur, prev: rec.prev, alpha: alpha, mine: isMyPlayer(cur) });
+    }
+    ordered.sort(function (a, b) { return (a.mine ? 1 : 0) - (b.mine ? 1 : 0); });
+
+    for (var k = 0; k < ordered.length; k++) {
+      var it = ordered[k];
+      var p = it.cur;
+      var t = it.alpha;
+      var hx = lerp(it.prev.x, it.cur.x, t);
+      var hy = lerp(it.prev.y, it.cur.y, t);
+      var segs = lerpSegments(it.prev, it.cur, t);
+      if (!segs.length) segs = [{ x: hx, y: hy, radius: 18 }];
+      segs[0].x = hx;
+      segs[0].y = hy;
+      var headR = Number(segs[0].radius) || 18;
+      var color = playerColorHex(p);
+      var lineW = Math.max(it.mine ? 3.2 : 2.4, 2 * headR * sc);
+
+      c.save();
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      if (it.mine) {
+        c.beginPath();
+        c.moveTo(px(segs[0].x), py(segs[0].y));
+        for (var s = 1; s < segs.length; s++) c.lineTo(px(segs[s].x), py(segs[s].y));
+        c.lineWidth = lineW + 6;
+        c.strokeStyle = 'rgba(255,255,255,.18)';
+        c.stroke();
+      }
+      c.beginPath();
+      c.moveTo(px(segs[0].x), py(segs[0].y));
+      for (var s2 = 1; s2 < segs.length; s2++) c.lineTo(px(segs[s2].x), py(segs[s2].y));
+      c.lineWidth = lineW + (it.mine ? 2.2 : 1.4);
+      c.strokeStyle = 'rgba(6,5,20,.72)';
+      c.stroke();
+      c.beginPath();
+      c.moveTo(px(segs[0].x), py(segs[0].y));
+      for (var s3 = 1; s3 < segs.length; s3++) c.lineTo(px(segs[s3].x), py(segs[s3].y));
+      c.lineWidth = lineW;
+      c.strokeStyle = color;
+      c.stroke();
+      c.beginPath();
+      c.moveTo(px(segs[0].x), py(segs[0].y));
+      for (var s4 = 1; s4 < segs.length; s4++) c.lineTo(px(segs[s4].x), py(segs[s4].y));
+      c.lineWidth = Math.max(1, lineW * 0.34);
+      c.strokeStyle = 'rgba(255,255,255,.32)';
+      c.stroke();
+      c.restore();
+
+      // 머리
+      var hcx = px(hx), hcy = py(hy);
+      var hr = Math.max(it.mine ? 4.2 : 3.2, headR * sc * 1.05);
+      var dxh = 0, dyh = 0;
+      if (segs.length > 1) { dxh = hx - segs[1].x; dyh = hy - segs[1].y; }
+      if (!dxh && !dyh) { dxh = Math.cos(Number(p.angle) || 0); dyh = Math.sin(Number(p.angle) || 0); }
+      var ang = Math.atan2(dyh, dxh);
+      c.save();
+      c.translate(hcx, hcy);
+      c.rotate(ang);
+      c.beginPath();
+      c.arc(0, 0, hr, 0, TAU);
+      c.fillStyle = color;
+      c.fill();
+      c.lineWidth = 1.2;
+      c.strokeStyle = 'rgba(8,6,24,.75)';
+      c.stroke();
+      var eyeR = Math.max(0.9, hr * 0.30);
+      for (var e = -1; e <= 1; e += 2) {
+        c.beginPath();
+        c.arc(hr * 0.28, e * hr * 0.42, eyeR, 0, TAU);
+        c.fillStyle = '#fff';
+        c.fill();
+        c.beginPath();
+        c.arc(hr * 0.40, e * hr * 0.42, eyeR * 0.52, 0, TAU);
+        c.fillStyle = '#1b1033';
+        c.fill();
+      }
+      if (p.isBoosting) {
+        c.beginPath();
+        c.arc(hr * 1.25, 0, Math.max(1, hr * 0.4), 0, TAU);
+        c.fillStyle = 'rgba(255,224,102,.9)';
+        c.fill();
+      }
+      c.restore();
+
+      // 이름표 + 점수 (내 피클은 ★)
+      var fs = Math.max(9, Math.min(12.5, w * 0.031));
+      var label = (p.isAI ? '🧠 ' : '👤 ') + (it.mine ? '★ ' : '') + playerDisplayName(p) + ' ' + fmtNum(p.score) + '점';
+      c.save();
+      c.font = '700 ' + fs.toFixed(1) + 'px Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      c.textBaseline = 'middle';
+      var tw = c.measureText(label).width;
+      var padX = 5, ph = fs + 5;
+      var lw = tw + padX * 2;
+      var lx = hcx - lw / 2;
+      var ly = hcy - hr - ph - 4;
+      if (lx < 4) lx = 4;
+      if (lx + lw > w - 4) lx = w - 4 - lw;
+      if (ly < 32) ly = hcy + hr + 4;
+      if (ly + ph > h - 4) ly = h - 4 - ph;
+      drawRoundRect(c, lx, ly, lw, ph, ph / 2);
+      c.fillStyle = it.mine ? 'rgba(30,18,70,.94)' : 'rgba(8,7,26,.84)';
+      c.fill();
+      c.lineWidth = it.mine ? 1.6 : 1;
+      c.strokeStyle = color;
+      c.stroke();
+      c.fillStyle = it.mine ? '#fff' : '#f2eeff';
+      c.fillText(label, lx + padX, ly + ph / 2 + 0.5);
+      c.restore();
+    }
+  }
+
+  function liveLoop(nowPerf) {
+    if (!LIVE.running) return;
+    drawLiveFrame(nowPerf);
+    LIVE.raf = requestAnimationFrame(liveLoop);
+  }
+
+  function scheduleLivePoll(delay) {
+    clearTimeout(LIVE.timer);
+    if (!LIVE.running) return;
+    LIVE.timer = setTimeout(pollLive, delay == null ? LIVE_POLL_MS : delay);
+  }
+
+  function pollLive() {
+    if (!LIVE.running) return;
+    if (document.hidden) { scheduleLivePoll(1000); return; }
+    if (LIVE.inFlight) return;
+    LIVE.inFlight = true;
+    var started = Date.now();
+    fetch('api/live', { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.json();
+      })
+      .then(function (d) {
+        if (d && d.ok !== false) {
+          applyLive(d);
+        } else {
+          LIVE.ok = false;
+          LIVE.error = (d && d.error) || '실시간 연결이 끊겼어요';
+          updateLiveStatus();
+        }
+      })
+      .catch(function () {
+        LIVE.ok = false;
+        LIVE.error = '실시간 연결이 끊겼어요';
+        updateLiveStatus();
+      })
+      .then(function () {
+        LIVE.inFlight = false;
+        var elapsed = Date.now() - started;
+        scheduleLivePoll(Math.max(40, LIVE_POLL_MS - elapsed));
+      });
+  }
+
+  function startLiveSpectator() {
+    if (LIVE.running) return;
+    LIVE.canvas = $('#spectator-canvas');
+    LIVE.running = true;
+    resizeLiveCanvas();
+    updateLiveStatus();
+    scheduleLivePoll(0);
+    cancelAnimationFrame(LIVE.raf);
+    LIVE.raf = requestAnimationFrame(liveLoop);
+  }
+
+  function stopLiveSpectator() {
+    LIVE.running = false;
+    clearTimeout(LIVE.timer);
+    cancelAnimationFrame(LIVE.raf);
   }
 
   function renderLeaderboard(leaders, brains) {
@@ -1283,7 +1751,6 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     if (errBox) errBox.hidden = true;
     var brains = Array.isArray(data.brains) ? data.brains : [];
     var leaders = Array.isArray(data.leaderboard) ? data.leaderboard : [];
-    renderGame(brains, data.embed || {});
     renderLeaderboard(leaders, brains);
     renderBrains(brains);
     updateIntroInfo();
@@ -1366,12 +1833,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         resizeIntro();
         if (!introState.running) drawIntro(reducedMotion ? 0.9 : (performance.now() - introState.t0) / 1000);
       }
-      // iframe 높이는 CSS dvh 로 자동으로 따라가고, 구형 웹뷰에서도 높이를 한 번 더 갱신해 준다
-      var slot = $('#embed-slot');
-      if (slot && slot.querySelector('iframe')) {
-        var frame = slot.querySelector('iframe');
-        if (frame) frame.style.height = '';
-      }
+      // 관전 캔버스 크기를 현재 화면 폭에 맞춘다
+      if (LIVE.running) resizeLiveCanvas();
     }
     window.addEventListener('resize', onViewportChange);
     window.addEventListener('orientationchange', function () { setTimeout(onViewportChange, 120); });
@@ -1392,8 +1855,9 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     if (replay) replay.addEventListener('click', replayIntro);
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && introState.done && liveOk && Date.now() - lastLive > 12000) {
-        refreshQuiet();
+      if (!document.hidden) {
+        if (LIVE.running) scheduleLivePoll(0);
+        if (introState.done && liveOk && Date.now() - lastLive > 12000) refreshQuiet();
       }
     });
 
