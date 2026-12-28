@@ -325,9 +325,11 @@ canvas{display:block}
 .guide-card{padding:4px 16px}
 .guide-card details{padding:0}
 .guide-card summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  min-height:56px;cursor:pointer;font-family:'Jua',sans-serif;font-size:18px;color:#fff}
+  min-height:56px;cursor:pointer;font-family:'Jua',sans-serif;font-size:18px;color:#fff;
+  word-break:keep-all;overflow-wrap:break-word}
+.guide-card summary > span:first-child{flex:1 1 auto;min-width:0;word-break:keep-all;overflow-wrap:break-word}
 .guide-card summary::-webkit-details-marker{display:none}
-.guide-card summary .arrow{font-size:14px;color:var(--faint);transition:transform .25s}
+.guide-card summary .arrow{font-size:14px;color:var(--faint);transition:transform .25s;flex:none}
 .guide-card details[open] summary .arrow{transform:rotate(180deg)}
 .guide-body{padding:2px 0 16px;font-size:13.5px;line-height:1.6;color:#e9e5ff}
 .guide-body p{margin:0 0 8px}
@@ -1113,6 +1115,21 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   var AI_FALLBACK_COLOR = '#22e6ff';
   var GRID_SIZE = 100;
   var FOOD_COLORS = ['#ff3377', '#ffaa00', '#00e5ff', '#a855f7', '#10b981', '#f59e0b', '#ec4899'];
+  // 본 게임(wormcandy)과 같은 스킨 팔레트 — 몸통 마디마다 번갈아 칠하는 캔디 줄무늬 색 + 눈동자 색
+  var WORM_SKINS = [
+    { colors: ['#ff007f', '#00f0ff', '#ff007f', '#ffffff'], eye: '#00ffff' }, // 네온 캔디 (마음)
+    { colors: ['#ffcc00', '#222222', '#ffcc00', '#222222'], eye: '#ffdd00' }, // 달콤한 꿀벌 (치즈)
+    { colors: ['#9900ff', '#ff00aa', '#00ffcc', '#9900ff'], eye: '#ff00ee' }, // 사이버 바이올렛 (사랑)
+    { colors: ['#ff2a6d', '#05d9e8', '#01012b', '#00ff77'], eye: '#00ffaa' }, // 상큼 워터멜론
+    { colors: ['#ffe600', '#ff8800', '#ffffff', '#ffe600'], eye: '#ffea00' }, // 골든 킹
+    { colors: ['#00ffff', '#0088ff', '#0022ff', '#ffffff'], eye: '#00ffff' }, // 아쿠아 마린 (기억)
+    { colors: ['#00f0a8', '#382212', '#00f0a8', '#ffffff'], eye: '#00f0a8' }, // 민트 초코
+    { colors: ['#ff0055', '#ff9900', '#ffee00', '#00ff66', '#00ccff', '#aa00ff'], eye: '#ffffff' }, // 레인보우 오로라
+    { colors: ['#ffffff', '#bbf2f6', '#38bdf8', '#818cf8', '#ffffff'], eye: '#38bdf8' }  // 다이아몬드 글래스
+  ];
+  var DEATH_HOLD_MS = 5000;            // 추적 중인 지렁이가 사망하면 죽은 화면을 5초간 그대로 지켜 본다
+  var DEATH_RESUME_SMOOTH_MS = 1600;   // 5초 뒤 다음 살아 있는 지렁이로 부드럽게 이동하는 구간
+  var FOOD_GRID_CELL = 260;            // 입 벌리기 거리 판정용 먹이 공간 해시 셀 크기(월드 px)
   var GROWTH_START_RADIUS = 13;
   var GROWTH_MAX_RADIUS = 58;
   var GROWTH_MAX_SCORE = 300000;
@@ -1145,6 +1162,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     list: [],
     foods: [],
     foodBuckets: null,
+    foodGrid: null,
+    viewL: 0, viewR: 0, viewT: 0, viewB: 0,
     coins: [],
     powerups: [],
     recentDeaths: [],
@@ -1163,7 +1182,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     w: 0,
     h: 0,
     dpr: 1,
-    cam: { mode: 'auto', followId: null, x: 5200, y: 5200, zoom: 1.1, init: false },
+    cam: { mode: 'auto', followId: null, x: 5200, y: 5200, zoom: 1.1, init: false, hold: null, glideUntil: 0 },
     view: { x: 5200, y: 5200, zoom: 1.1, arenaView: true },
     bursts: [],
     burstInit: false,
@@ -1237,20 +1256,54 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   // 색·크기별 먹이 버킷 — 전체 보기(작은 배율)에서 1400개를 점으로 빠르게 그리려고 미리 묶어 둔다
+  // 같은 루프에서 공간 해시(셀 260px)도 만들어, 머리 근처 먹이를 몇 번의 비교로 바로 찾는다 (입 벌리기용)
   function rebuildFoodBuckets() {
     var buckets = [];
     for (var i = 0; i < 14; i++) buckets.push([]);
+    var grid = {};
+    var cell = FOOD_GRID_CELL;
     var list = LIVE.foods || [];
     for (var k = 0; k < list.length; k++) {
       var f = list[k];
       if (!f) continue;
       var x = Number(f[0]), y = Number(f[1]);
       if (!isFinite(x) || !isFinite(y)) continue;
-      var fd = decodeFood(f[2]);
+      var code = Number(f[2]) || 0;
+      var fd = decodeFood(code);
       var b = buckets[fd.isBig * 7 + fd.colorIdx];
       b.push(x, y);
+      var gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+      if (gx < -60 || gx > 190 || gy < -60 || gy > 190) continue;
+      var gkey = (gx + 64) * 256 + (gy + 64);
+      var cellArr = grid[gkey];
+      if (!cellArr) cellArr = grid[gkey] = [];
+      cellArr.push(x, y, code);
     }
     LIVE.foodBuckets = buckets;
+    LIVE.foodGrid = { cell: cell, map: grid };
+  }
+
+  // 머리(px, py)에서 maxDist 안에 있는 가장 가까운 먹이 — 없으면 null
+  function nearestFoodInfo(px, py, maxDist) {
+    var g = LIVE.foodGrid;
+    if (!g || !g.map) return null;
+    var cell = g.cell;
+    var ix0 = Math.floor(px / cell), iy0 = Math.floor(py / cell);
+    var reach = Math.max(1, Math.ceil((maxDist + 26) / cell));
+    var bestD2 = maxDist * maxDist, bx = 0, by = 0, bcode = 0, found = false;
+    for (var ix = ix0 - reach; ix <= ix0 + reach; ix++) {
+      var rowBase = (ix + 64) * 256 + 64;
+      for (var iy = iy0 - reach; iy <= iy0 + reach; iy++) {
+        var arr = g.map[rowBase + iy];
+        if (!arr) continue;
+        for (var i = 0; i < arr.length; i += 3) {
+          var dx = arr[i] - px, dy = arr[i + 1] - py;
+          var d2 = dx * dx + dy * dy;
+          if (d2 < bestD2) { bestD2 = d2; bx = arr[i]; by = arr[i + 1]; bcode = arr[i + 2]; found = true; }
+        }
+      }
+    }
+    return found ? { d: Math.sqrt(bestD2), x: bx, y: by, code: bcode } : null;
   }
 
   // -------------------- 카메라 --------------------
@@ -1265,37 +1318,93 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     return camZoom * resScale;
   }
 
-  function findAutoFollowId() {
-    var ids = Object.keys(LIVE.byId);
-    var mineAlive = null, mineAny = null, pickleAlive = null, bestId = null, bestScore = -1;
-    for (var i = 0; i < ids.length; i++) {
-      var rec = LIVE.byId[ids[i]];
-      if (!rec || !rec.cur) continue;
-      var p = rec.cur;
-      var kind = playerKind(p);
-      if (isMyPlayer(p)) {
-        if (!mineAny) mineAny = p.id;
-        if (!p.dead && !rec.missingAt && !mineAlive) mineAlive = p.id;
-      }
-      if ((kind === 'pickle' || kind === 'ai') && !p.dead && !pickleAlive) pickleAlive = p.id;
-      var sc = Number(p.score) || 0;
-      if (!p.dead && sc > bestScore) { bestScore = sc; bestId = p.id; }
-    }
-    return mineAlive || mineAny || pickleAlive || bestId;
+  function recAlive(rec) {
+    return !!(rec && rec.cur && !rec.cur.dead && !rec.missingAt);
   }
 
-  function currentFollowId() {
+  function findAutoFollowId() {
+    var ids = Object.keys(LIVE.byId);
+    var mineAlive = null, pickleAlive = null, bestId = null, bestScore = -1;
+    for (var i = 0; i < ids.length; i++) {
+      var rec = LIVE.byId[ids[i]];
+      if (!rec || !rec.cur || rec.missingAt || rec.cur.dead) continue;
+      var p = rec.cur;
+      var kind = playerKind(p);
+      if (isMyPlayer(p) && !mineAlive) mineAlive = p.id;
+      if ((kind === 'pickle' || kind === 'ai') && !pickleAlive) pickleAlive = p.id;
+      var sc = Number(p.score) || 0;
+      if (sc > bestScore) { bestScore = sc; bestId = p.id; }
+    }
+    return mineAlive || pickleAlive || bestId;
+  }
+
+  // 지금 화면이 따라가고 있는 지렁이 id (전체 보기면 null)
+  function currentTrackedId() {
     var cam = LIVE.cam;
+    if (cam.hold) return cam.hold.id || null;
     if (cam.mode === 'arena') return null;
     if (LIVE.mode !== 'arena' && cam.mode === 'auto') return null;
     if (cam.mode === 'follow' && cam.followId && LIVE.byId[cam.followId]) return cam.followId;
     return findAutoFollowId();
   }
 
+  function currentFollowId() {
+    var cam = LIVE.cam;
+    if (cam.hold) return cam.hold.id || null;
+    if (cam.mode === 'arena') return null;
+    if (LIVE.mode !== 'arena' && cam.mode === 'auto') return null;
+    if (cam.mode === 'follow' && cam.followId && LIVE.byId[cam.followId]) return cam.followId;
+    return findAutoFollowId();
+  }
+
+  // 추적 중이던 지렁이가 사망 → 지금 보이던 화면을 그대로 5초 동안 고정한다.
+  // (다른 지렁이·먹이는 계속 움직이며, 그 사이 사망 폭발 연출도 그 자리에서 보인다)
+  function startDeathHold(id, rec, nowPerf) {
+    var cam = LIVE.cam;
+    var cur = rec && rec.cur ? rec.cur : null;
+    var camReady = cam.init && isFinite(cam.x) && isFinite(cam.y);
+    var fx = camReady ? cam.x : (cur ? Number(cur.x) || 0 : 0);
+    var fy = camReady ? cam.y : (cur ? Number(cur.y) || 0 : 0);
+    var spotX = cur ? Number(cur.x) || 0 : fx;
+    var spotY = cur ? Number(cur.y) || 0 : fy;
+    // 최신 사망 기록에서 정확한 사망 좌표를 찾는다(없으면 마지막 머리 좌표)
+    var deaths = LIVE.recentDeaths || [];
+    var serverNow = Date.now() + (LIVE.clockOffset || 0);
+    var pid = cur && cur.pickleId ? normPickleId(cur.pickleId) : '';
+    var bname = cur ? (cur.brainName || '') : '';
+    var pname = cur ? (cur.name || '') : '';
+    var bestAt = -1;
+    for (var i = 0; i < deaths.length; i++) {
+      var d = deaths[i];
+      if (!d || d.x == null || d.y == null) continue;
+      var at = Number(d.diedAt) || 0;
+      if (at && at < serverNow - 15000) continue;
+      var match = (pid && d.pickleId && normPickleId(d.pickleId) === pid)
+        || (bname && d.brainName && d.brainName === bname)
+        || (pname && d.name && d.name === pname);
+      if (!match) continue;
+      if (at >= bestAt) { bestAt = at; spotX = Number(d.x); spotY = Number(d.y); }
+    }
+    cam.hold = {
+      id: id,
+      name: cur ? (playerDisplayName(cur) || '지렁이') : '지렁이',
+      mine: cur ? isMyPlayer(cur) : false,
+      until: nowPerf + DEATH_HOLD_MS,
+      x: fx, y: fy,
+      zoom: cam.zoom || 1,
+      spotX: spotX, spotY: spotY
+    };
+    cam.glideUntil = 0;
+    updateLiveStatus();
+  }
+
   function setFollowTarget(id) {
     if (!id) return;
-    LIVE.cam.mode = 'follow';
-    LIVE.cam.followId = id;
+    var cam = LIVE.cam;
+    cam.hold = null;       // 사용자가 직접 고르면 5초 대기 중이어도 바로 전환
+    cam.glideUntil = 0;
+    cam.mode = 'follow';
+    cam.followId = id;
     updateCamChips();
     renderLiveRoster();
   }
@@ -1303,6 +1412,10 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   // -------------------- 스냅샷 적용 --------------------
   function applyLive(d) {
     var nowPerf = performance.now();
+    // 스냅샷을 반영하기 전에 '지금 추적 중인 지렁이'를 기억해 둔다 (사망 5초 대기 판정용)
+    var trackedId = LIVE.cam.hold ? null : currentTrackedId();
+    var trackedRec = trackedId ? LIVE.byId[trackedId] : null;
+    var trackedAlive = recAlive(trackedRec);
     LIVE.ok = true;
     LIVE.everOk = true;
     LIVE.error = '';
@@ -1355,7 +1468,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         rec = LIVE.byId[p.id] = {
           older: null, prev: null, cur: p,
           recvAt: nowPerf, prevRecvAt: 0, olderRecvAt: 0,
-          aliveSince: Date.now(), dead: !!p.dead, missingAt: 0
+          aliveSince: Date.now(), dead: !!p.dead, missingAt: 0, mouth: 0
         };
       } else {
         rec.older = rec.prev;
@@ -1377,6 +1490,24 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         if (!rr.missingAt) rr.missingAt = nowPerf;
         if (nowPerf - rr.missingAt > 5000) delete LIVE.byId[id];
       }
+    }
+    // 추적 중이던 지렁이가 사망했으면 약 5초 동안 그 화면을 고정한다
+    if (trackedId && trackedAlive && !LIVE.cam.hold) {
+      var tr = LIVE.byId[trackedId];
+      var died = false;
+      if (tr && tr.cur) {
+        if (tr.cur.dead) died = true;
+        else if (tr.missingAt) died = true;      // 사망 스냅샷을 못 보고 목록에서 사라진 경우
+        else if (tr.prev && tr.cur.id === tr.prev.id) {
+          // 같은 id 인데 한 스냅샷 만에 아주 멀리 순간이동(재스폰) → 그 사이 죽었다고 본다
+          var jx = (Number(tr.cur.x) || 0) - (Number(tr.prev.x) || 0);
+          var jy = (Number(tr.cur.y) || 0) - (Number(tr.prev.y) || 0);
+          if (jx * jx + jy * jy > 1100 * 1100) died = true;
+        }
+      } else if (trackedRec) {
+        died = true;                             // 기록이 통째로 사라짐
+      }
+      if (died) startDeathHold(trackedId, tr || trackedRec, nowPerf);
     }
     spawnBursts(nowPerf);
 
@@ -1682,10 +1813,338 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
   }
 
   // -------------------- 지렁이 렌더 --------------------
-  function drawWormBody(c, it, zoom) {
+  // 본 게임(wormcandy) 스타일 — 통통한 사탕 마디 원들이 촘촘히 겹치며 줄무늬·광택을 이루고,
+  // 머리에는 왕눈이 + 핑크 볼터치 + 작은 미소(먹이 근처면 '아~' 벌림) + 더듬이가 있다.
+  function stableSeed(seed) {
+    var s = String(seed || 'worm');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003;
+    return h;
+  }
+  function wormEyeColor(skin) {
+    var eye = skin && skin.eye ? String(skin.eye).toLowerCase() : '';
+    if (eye && eye !== '#ffffff') return eye;
+    return (skin && skin.colors && skin.colors[1]) || '#1e1b4b';
+  }
+  function wormAccent(skin) {
+    var eye = wormEyeColor(skin);
+    if (eye === '#222222' || eye === '#01012b' || eye === '#382212') return lightenHex(skin.colors[0], 0.45);
+    return eye;
+  }
+  function candyPaletteFromHint(base) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(base || ''));
+    var n = m ? parseInt(m[1], 16) : 0xf472b6;
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, bb = n & 255;
+    var lum = (0.299 * r + 0.587 * g + 0.114 * bb) / 255;
+    var second = lum > 0.82 ? '#38bdf8' : lightenHex(base, 0.58);
+    return [base, second, base, '#ffffff'];
+  }
+  function wormSkinFor(p) {
+    var idxNum = Number(p && p.skinIndex);
+    var idx = isFinite(idxNum) ? Math.round(idxNum) : NaN;
+    var hint = p && p.colorHint ? String(p.colorHint).toLowerCase() : '';
+    var kind = playerKind(p);
+    if (isFinite(idx) && WORM_SKINS.length) {
+      var sk = WORM_SKINS[((idx % WORM_SKINS.length) + WORM_SKINS.length) % WORM_SKINS.length];
+      // NPC·사람은 colorHint 가 스킨 첫 색과 같아 그대로 맞고, 피클은 brainColor 라 달라도 스킨을 쓴다.
+      if (kind === 'pickle' || kind === 'ai' || !hint || !sk || String(sk.colors[0]).toLowerCase() === hint) return sk;
+    }
+    // skinIndex 가 없거나 colorHint 와 어긋나면 colorHint 기반 3색 캔디 팔레트로 대신한다
+    var base = /^#[0-9a-f]{6}$/.test(hint) ? hint : (playerColorHex(p) || '#f472b6');
+    return { colors: candyPaletteFromHint(base), eye: base, fromHint: true };
+  }
+
+  // 먹이 근처면 입을 '아~' 벌리고 그쪽을 바라보는 상태를 매 프레임 부드럽게 갱신한다
+  function updateWormFaceState(it, dt, nowPerf) {
+    var p = it.p;
+    var rec = it.rec;
+    var segs = it.sp.segs;
+    var headR = Number(p.radius) || 15;
+    var hx = segs[0].x, hy = segs[0].y;
+    var ang = Number(it.sp.angle) || 0;
+    if (segs.length > 1) {
+      var dx = hx - segs[1].x, dy = hy - segs[1].y;
+      if (dx || dy) ang = Math.atan2(dy, dx);
+    }
+    it.headAng = ang;
+    var approach = headR + 96;   // 이 거리 안에 먹이가 들어오면 입이 열리기 시작
+    var eatAt = headR + 22;      // 이미 먹을 수 있는 거리 — 입이 최대로 벌어짐 ('아~')
+    var nf = nearestFoodInfo(hx, hy, approach);
+    var target = 0, lx = 0, ly = 0;
+    if (nf) {
+      var span = Math.max(1, approach - eatAt);
+      target = clampNum(1 - (nf.d - eatAt) / span, 0, 1);
+      if (target < 0.06) target = 0;
+      if (nf.d > 0.001) {
+        var ux = (nf.x - hx) / nf.d, uy = (nf.y - hy) / nf.d;
+        // 머리 로컬 좌표(+x 앞, +y 오른쪽)로 돌려 시선 방향으로 쓴다
+        lx = ux * Math.cos(ang) + uy * Math.sin(ang);
+        ly = -ux * Math.sin(ang) + uy * Math.cos(ang);
+      }
+    }
+    var cur = Number(rec.mouth) || 0;
+    var k = target > cur ? 15 : 7;   // 벌릴 때는 빠르게, 닫을 때는 살짝 천천히 — 부드러운 개폐
+    var step = 1 - Math.exp(-Math.max(0.001, Math.min(0.1, dt)) * k);
+    var next = cur + (target - cur) * step;
+    if (next < 0.01) next = 0;
+    rec.mouth = next;
+    it.mouth = next;
+    var gaze = Math.min(1, next * 1.6);
+    it.lookX = lx * gaze;
+    it.lookY = ly * gaze;
+  }
+
+  function drawWormBody(c, it, zoom, nowPerf) {
     var p = it.p;
     var segs = it.sp.segs;
-    var color = it.color;
+    var headR = Number(p.radius) || 15;
+    var kind = it.kind;
+    var mine = it.mine;
+    var skin = it.skin || (it.skin = wormSkinFor(p));
+    var pal = skin.colors;
+    var accent = it.accent || (it.accent = wormEyeColor(skin));
+    var lowZoom = zoom < 0.28;
+    var screenR = headR * zoom;
+    var tiny = screenR < 4.4;   // 아주 작게 보이면(멀리 있는 지렁이) 실루엣 위주로 빠르게
+    var hx = segs[0].x, hy = segs[0].y;
+    var ang = (it.headAng != null) ? it.headAng : (Number(it.sp.angle) || 0);
+    if (it.headAng == null && segs.length > 1) {
+      var dx0 = hx - segs[1].x, dy0 = hy - segs[1].y;
+      if (dx0 || dy0) ang = Math.atan2(dy0, dx0);
+    }
+
+    if (lowZoom || tiny) {
+      drawWormSimple(c, it, zoom, ang, pal[0], screenR, hx, hy);
+      return;
+    }
+
+    var boost = !!p.isBoosting;
+    var hr = headR * 1.08;                      // 머리 원 반지름 (본 게임 headRadius * 1.08)
+    var segDist = Math.max(14, headR * 0.68);   // 마디 간격 (본 게임 segmentDistance)
+    var outlineW = Math.max(1.4, headR * 0.085);
+
+    // 1) 부스터/내 피클 은은한 빛무리 — 사탕 마디 뒤에 깔리는 광채(스트로크 하나로 가볍게)
+    if (boost || mine) {
+      c.save();
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.beginPath();
+      var sn = segs.length;
+      c.moveTo(segs[0].x, segs[0].y);
+      if (sn <= 2) {
+        for (var si0 = 1; si0 < sn; si0++) c.lineTo(segs[si0].x, segs[si0].y);
+      } else {
+        for (var sj = 1; sj < sn - 1; sj++) {
+          c.quadraticCurveTo(segs[sj].x, segs[sj].y, (segs[sj].x + segs[sj + 1].x) / 2, (segs[sj].y + segs[sj + 1].y) / 2);
+        }
+        c.lineTo(segs[sn - 1].x, segs[sn - 1].y);
+      }
+      if (boost) {
+        c.strokeStyle = pal[0];
+        c.globalAlpha = 0.30;
+        c.lineWidth = headR * 2 + Math.max(14, 10 / zoom);
+        c.stroke();
+      } else {
+        c.strokeStyle = 'rgba(255,255,255,.20)';
+        c.lineWidth = headR * 2 + Math.max(6, 4 / zoom);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // 2) 사탕 마디 원들 — 꼬리부터 머리 방향으로 그려 머리·얼굴이 항상 위에 오게 한다
+    //    궤적 위에 segDist 간격으로 마디를 놓고, 마디마다 pal[k % n] 줄무늬 + 반사광
+    var viewL = LIVE.viewL, viewR = LIVE.viewR, viewT = LIVE.viewT, viewB = LIVE.viewB;
+    var margin = hr + outlineW * 2;
+    var beads = [];
+    var totalLen = 0;
+    var nextAt = segDist * 0.92;
+    var k = 1;
+    for (var i = 1; i < segs.length; i++) {
+      var ax = segs[i - 1].x, ay = segs[i - 1].y;
+      var bx = segs[i].x, by = segs[i].y;
+      var segLen = Math.hypot(bx - ax, by - ay);
+      if (!segLen) continue;
+      while (nextAt <= totalLen + segLen) {
+        var t = (nextAt - totalLen) / segLen;
+        beads.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, k: k });
+        k++;
+        nextAt += segDist;
+      }
+      totalLen += segLen;
+    }
+    for (var bi = beads.length - 1; bi >= 0; bi--) {
+      var b = beads[bi];
+      if (b.x < viewL - margin || b.x > viewR + margin || b.y < viewT - margin || b.y > viewB + margin) continue;
+      c.beginPath();
+      c.arc(b.x, b.y, headR, 0, TAU);
+      c.fillStyle = pal[b.k % pal.length];
+      c.fill();
+      c.lineWidth = outlineW;
+      c.strokeStyle = boost ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.25)';
+      c.stroke();
+      // 왼쪽 위 반사광(광택)
+      c.beginPath();
+      c.arc(b.x - headR * 0.28, b.y - headR * 0.30, headR * 0.34, 0, TAU);
+      c.fillStyle = boost ? 'rgba(255,255,255,.68)' : 'rgba(255,255,255,.36)';
+      c.fill();
+    }
+
+    // 3) 머리 & 얼굴
+    var blinkSeed = (it.blinkSeed != null) ? it.blinkSeed : 0;
+    var blink = ((nowPerf + blinkSeed) % 4700) < 130;   // 가끔 깜빡
+    var npc = (kind === 'npc' || kind === 'ai');
+    c.save();
+    c.translate(hx, hy);
+    c.rotate(ang);
+
+    // 3-0) 귀여운 더듬이 (피클·내 지렁이·사람 — NPC 는 조금 더 은은하게 생략)
+    if (!npc) {
+      var wig = Math.sin(nowPerf / 1000 * 5.5 + blinkSeed) * hr * 0.07;
+      var feelerCol = mine ? '#ffe066' : accent;
+      c.lineCap = 'round';
+      for (var fs = -1; fs <= 1; fs += 2) {
+        var fbx = -hr * 0.20, fby = fs * hr * 0.46;
+        var ftx = -hr * 0.92, fty = fs * (hr * 1.05) + wig * fs;
+        var fcx = -hr * 0.22, fcy = fs * hr * 0.98;
+        c.beginPath();
+        c.moveTo(fbx, fby);
+        c.quadraticCurveTo(fcx, fcy, ftx, fty);
+        c.lineWidth = Math.max(1.6, hr * 0.13);
+        c.strokeStyle = 'rgba(8,6,22,.62)';
+        c.stroke();
+        c.lineWidth = Math.max(1.0, hr * 0.075);
+        c.strokeStyle = feelerCol;
+        c.stroke();
+        c.beginPath();
+        c.arc(ftx, fty, hr * 0.155, 0, TAU);
+        c.fillStyle = feelerCol;
+        c.fill();
+        c.lineWidth = Math.max(1.0, hr * 0.06);
+        c.strokeStyle = 'rgba(8,6,22,.62)';
+        c.stroke();
+        c.beginPath();
+        c.arc(ftx - hr * 0.05, fty - hr * 0.05, hr * 0.055, 0, TAU);
+        c.fillStyle = 'rgba(255,255,255,.75)';
+        c.fill();
+      }
+    }
+
+    // 3-1) 머리 원
+    c.beginPath();
+    c.arc(0, 0, hr, 0, TAU);
+    c.fillStyle = pal[0];
+    c.fill();
+    c.lineWidth = Math.max(1.6, hr * 0.10);
+    c.strokeStyle = boost ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.32)';
+    c.stroke();
+
+    // 머리 반사광
+    c.beginPath();
+    c.arc(-hr * 0.26, -hr * 0.30, hr * 0.33, 0, TAU);
+    c.fillStyle = boost ? 'rgba(255,255,255,.65)' : 'rgba(255,255,255,.42)';
+    c.fill();
+
+    // 3-2) 핑크 볼터치
+    c.beginPath();
+    c.arc(hr * 0.20, -hr * 0.70, hr * 0.25, 0, TAU);
+    c.arc(hr * 0.20, hr * 0.70, hr * 0.25, 0, TAU);
+    c.fillStyle = npc ? 'rgba(255,100,150,.40)' : 'rgba(255,100,150,.60)';
+    c.fill();
+
+    // 3-3) 입 — 먹이 근처면 '아~' 크게 벌리고, 보통은 작은 미소
+    var open = Number(it.mouth) || 0;
+    if (open > 0.08) {
+      var mr = hr * 0.42 * open;
+      c.beginPath();
+      c.ellipse(hr * 0.60, 0, mr * 1.06, mr * 0.94, 0, 0, TAU);
+      c.fillStyle = '#e11d48';
+      c.fill();
+      c.lineWidth = Math.max(1.2, hr * 0.07);
+      c.strokeStyle = '#3b0720';
+      c.stroke();
+      if (open > 0.5) {
+        // 혀(밝은 분홍) — 입이 활짝 벌어졌을 때만
+        c.beginPath();
+        c.ellipse(hr * 0.66, 0, mr * 0.46, mr * 0.32, 0, 0, TAU);
+        c.fillStyle = '#ff86b0';
+        c.fill();
+      }
+    } else {
+      c.beginPath();
+      c.arc(hr * 0.48, 0, hr * 0.30, -0.55, 0.55);
+      c.lineWidth = Math.max(1.3, hr * 0.085);
+      c.strokeStyle = '#2b1533';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+
+    // 3-4) 왕눈이 — 큰 흰자 + 동공(앞쪽·먹이 쪽 시선) + 반짝 하이라이트
+    var eyeX = hr * 0.34, eyeY = hr * 0.48;
+    var eyeR = hr * (npc ? 0.34 : 0.38);
+    var lookX = Number(it.lookX) || 0, lookY = Number(it.lookY) || 0;
+    for (var es = -1; es <= 1; es += 2) {
+      if (blink) {
+        c.beginPath();
+        c.arc(eyeX, es * eyeY, eyeR * 0.82, Math.PI * 0.15, Math.PI * 0.85);
+        c.lineWidth = Math.max(1.4, hr * 0.085);
+        c.strokeStyle = '#1e1b4b';
+        c.lineCap = 'round';
+        c.stroke();
+        continue;
+      }
+      c.beginPath();
+      c.arc(eyeX, es * eyeY, eyeR, 0, TAU);
+      c.fillStyle = '#ffffff';
+      c.fill();
+      c.lineWidth = Math.max(1.1, hr * 0.07);
+      c.strokeStyle = '#222222';
+      c.stroke();
+      var pupR = eyeR * 0.56;
+      var pdx = pupR * 0.40 + lookX * eyeR * 0.34;
+      var pdy = lookY * eyeR * 0.34;
+      var offD = Math.hypot(pdx, pdy);
+      var maxOff = eyeR - pupR * 0.94;
+      if (offD > maxOff && offD > 0.001) { pdx = pdx / offD * maxOff; pdy = pdy / offD * maxOff; }
+      var ppx = eyeX + pdx, ppy = es * eyeY + pdy;
+      c.beginPath();
+      c.arc(ppx, ppy, pupR, 0, TAU);
+      c.fillStyle = accent;
+      c.fill();
+      c.lineWidth = Math.max(0.8, hr * 0.045);
+      c.strokeStyle = 'rgba(20,12,40,.55)';
+      c.stroke();
+      // 초롱초롱 반사광
+      c.beginPath();
+      c.arc(ppx + pupR * 0.28, ppy - pupR * 0.30, pupR * 0.36, 0, TAU);
+      c.fillStyle = '#ffffff';
+      c.fill();
+    }
+
+    // 3-5) 내 피클 ★ 링 · 피클 링 (기존 강조 유지)
+    if (mine || kind === 'pickle' || kind === 'ai') {
+      c.beginPath();
+      c.arc(0, 0, hr * 1.28, 0, TAU);
+      c.strokeStyle = mine ? 'rgba(255,214,59,.95)' : pal[1];
+      c.lineWidth = Math.max(1.6 / Math.max(0.05, zoom), hr * (mine ? 0.13 : 0.085));
+      if (!mine) c.globalAlpha = 0.85;
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+    if (boost) {
+      // 부스터 불꽃 점
+      c.beginPath();
+      c.arc(-hr * 1.18, 0, Math.max(1.6, hr * 0.34), 0, TAU);
+      c.fillStyle = 'rgba(255,224,102,.92)';
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // 전체 보기(작은 배율)나 아주 멀리서 작게 보일 때의 가벼운 실루엣 렌더
+  function drawWormSimple(c, it, zoom, ang, color, screenR, hx, hy) {
+    var p = it.p;
+    var segs = it.sp.segs;
     var headR = Number(p.radius) || 15;
     var lowZoom = zoom < 0.28;
     var bodyW = headR * 2;
@@ -1697,62 +2156,34 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     c.save();
     c.lineJoin = 'round';
     c.lineCap = 'round';
-    function trace() {
-      c.beginPath();
-      var sn = segs.length;
-      if (sn <= 2) {
-        c.moveTo(segs[0].x, segs[0].y);
-        for (var si0 = 1; si0 < sn; si0++) c.lineTo(segs[si0].x, segs[si0].y);
-        return;
-      }
-      // 32개 표본 사이를 완만한 곡선으로 이어 실제 게임의 매끈한 몸통처럼 그린다
-      c.moveTo(segs[0].x, segs[0].y);
+    c.beginPath();
+    var sn = segs.length;
+    c.moveTo(segs[0].x, segs[0].y);
+    if (sn <= 2) {
+      for (var si0 = 1; si0 < sn; si0++) c.lineTo(segs[si0].x, segs[si0].y);
+    } else {
       for (var sj = 1; sj < sn - 1; sj++) {
         c.quadraticCurveTo(segs[sj].x, segs[sj].y, (segs[sj].x + segs[sj + 1].x) / 2, (segs[sj].y + segs[sj + 1].y) / 2);
       }
       c.lineTo(segs[sn - 1].x, segs[sn - 1].y);
     }
-    if (!lowZoom) {
-      if (p.isBoosting) {
-        c.strokeStyle = color;
-        c.globalAlpha = 0.30;
-        c.lineWidth = bodyW + Math.max(14, 10 / zoom);
-        trace(); c.stroke();
-        c.globalAlpha = 1;
-      } else if (it.mine) {
-        c.strokeStyle = 'rgba(255,255,255,.22)';
-        c.lineWidth = bodyW + Math.max(6, 4 / zoom);
-        trace(); c.stroke();
-      }
-    } else if (it.mine) {
+    if (lowZoom && it.mine) {
       c.strokeStyle = 'rgba(255,214,59,.75)';
       c.lineWidth = bodyW + 3 / zoom;
-      trace(); c.stroke();
+      c.stroke();
     }
     c.strokeStyle = 'rgba(4,3,14,.82)';
     c.lineWidth = bodyW + outline * 2;
-    trace(); c.stroke();
+    c.stroke();
     c.strokeStyle = color;
     c.lineWidth = bodyW;
-    trace(); c.stroke();
-    if (!lowZoom) {
-      c.strokeStyle = 'rgba(255,255,255,.22)';
-      c.lineWidth = Math.max(bodyW * 0.26, 1 / zoom);
-      trace(); c.stroke();
-    }
+    c.stroke();
     c.restore();
 
-    // 머리
-    var hx = segs[0].x, hy = segs[0].y;
-    var ang = it.sp.angle;
-    if (segs.length > 1) {
-      var dx = hx - segs[1].x, dy = hy - segs[1].y;
-      if (dx || dy) ang = Math.atan2(dy, dx);
-    }
+    // 머리 점 — 작게 보여도 내 피클/피클 구분은 유지
     var hr = Math.max(headR, lowZoom ? (it.mine ? 3.4 : (it.kind === 'pickle' ? 3.0 : 2.2)) / zoom : headR);
     c.save();
     c.translate(hx, hy);
-    c.rotate(ang);
     c.beginPath();
     c.arc(0, 0, hr, 0, TAU);
     c.fillStyle = color;
@@ -1760,29 +2191,15 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     c.lineWidth = Math.max(2.5 / Math.max(0.05, zoom), hr * 0.12);
     c.strokeStyle = 'rgba(4,3,14,.82)';
     c.stroke();
-    if (!lowZoom) {
-      c.beginPath();
-      c.arc(-hr * 0.25, -hr * 0.25, hr * 0.42, 0, TAU);
-      c.fillStyle = 'rgba(255,255,255,.22)';
-      c.fill();
-      // 눈 두 개 (게임처럼 머리 앞쪽에 나란히)
-      var eyeR = Math.max(0.8, hr * 0.34);
-      for (var e = -1; e <= 1; e += 2) {
-        c.beginPath();
-        c.arc(hr * 0.32, e * hr * 0.42, eyeR, 0, TAU);
-        c.fillStyle = '#fff';
-        c.fill();
-        c.beginPath();
-        c.arc(hr * 0.46, e * hr * 0.42, eyeR * 0.55, 0, TAU);
-        c.fillStyle = '#1b1033';
-        c.fill();
-      }
-      if (p.isBoosting) {
-        c.beginPath();
-        c.arc(-hr * 1.15, 0, Math.max(1.2, hr * 0.36), 0, TAU);
-        c.fillStyle = 'rgba(255,224,102,.9)';
-        c.fill();
-      }
+    if (!lowZoom && (it.mine || it.kind === 'pickle') && screenR >= 2.6) {
+      c.rotate(ang);
+      var eyeR = hr * 0.30;
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(hr * 0.30, -hr * 0.42, eyeR, 0, TAU); c.fill();
+      c.beginPath(); c.arc(hr * 0.30, hr * 0.42, eyeR, 0, TAU); c.fill();
+      c.fillStyle = '#1b1033';
+      c.beginPath(); c.arc(hr * 0.42, -hr * 0.42, eyeR * 0.55, 0, TAU); c.fill();
+      c.beginPath(); c.arc(hr * 0.42, hr * 0.42, eyeR * 0.55, 0, TAU); c.fill();
     }
     if (it.mine || (it.kind === 'pickle' && !lowZoom)) {
       c.beginPath();
@@ -1895,40 +2312,71 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
     var cx = arena.centerX, cy = arena.centerY, R = arena.radius;
     var arenaZoom = (Math.min(w, h) / (R * 2)) * 0.94;
 
-    // 1) 카메라 — ★ 내 피클(또는 고른 지렁이) 추적 · 전체 보기 토글
+    // 1) 카메라 — ★ 내 피클(또는 고른 지렁이) 추적 · 전체 보기 토글 · 사망 5초 화면 고정
     var cam = LIVE.cam;
+    var hold = cam.hold;
+    if (hold && nowPerf >= hold.until) {
+      // 5초가 지나면 다음 살아 있는 지렁이(내 피클 우선)로 부드럽게 넘어간다
+      cam.hold = null;
+      hold = null;
+      cam.glideUntil = nowPerf + DEATH_RESUME_SMOOTH_MS;
+      if (cam.mode === 'follow' && cam.followId && !recAlive(LIVE.byId[cam.followId])) {
+        cam.mode = 'auto';
+        cam.followId = null;
+      }
+      updateCamChips();
+      updateLiveStatus();
+    }
     var followRec = null;
-    var wantArena = (cam.mode === 'arena') || (LIVE.mode !== 'arena' && cam.mode === 'auto');
-    if (!wantArena) {
-      var targetId = null;
-      if (cam.mode === 'follow' && cam.followId && LIVE.byId[cam.followId]) targetId = cam.followId;
-      if (!targetId) targetId = findAutoFollowId();
-      if (targetId && LIVE.byId[targetId]) followRec = LIVE.byId[targetId];
-      else wantArena = true;
-    }
     var tx, ty, tz;
-    if (followRec) {
-      var fsp = sampleRec(followRec, nowPerf);
-      tx = fsp.x; ty = fsp.y;
-      tz = zoomForPlayer(followRec.cur, w);
+    if (hold) {
+      // 추적하던 지렁이가 죽은 자리에서 화면을 그대로 고정 — 다른 지렁이·먹이는 계속 움직인다
+      tx = hold.x; ty = hold.y; tz = hold.zoom;
+      if (!cam.init) { cam.x = tx; cam.y = ty; cam.zoom = tz; cam.init = true; }
+      cam.x = tx; cam.y = ty; cam.zoom = tz;
     } else {
-      tx = cx; ty = cy; tz = arenaZoom;
-    }
-    if (!cam.init) {
-      cam.x = tx; cam.y = ty; cam.zoom = tz; cam.init = true;
-    } else {
-      var kPos = 1 - Math.exp(-dt * 8.0);   // 프레임 독립 감쇠 — fps 와 상관없이 같은 부드러움
-      var kZoom = 1 - Math.exp(-dt * 4.0);
-      cam.x += (tx - cam.x) * kPos;
-      cam.y += (ty - cam.y) * kPos;
-      cam.zoom += (tz - cam.zoom) * kZoom;
+      var wantArena = (cam.mode === 'arena') || (LIVE.mode !== 'arena' && cam.mode === 'auto');
+      if (!wantArena) {
+        var targetId = null;
+        if (cam.mode === 'follow' && cam.followId && LIVE.byId[cam.followId]) targetId = cam.followId;
+        if (!targetId) targetId = findAutoFollowId();
+        if (targetId && LIVE.byId[targetId]) followRec = LIVE.byId[targetId];
+        else wantArena = true;
+      }
+      if (followRec) {
+        var fsp = sampleRec(followRec, nowPerf);
+        tx = fsp.x; ty = fsp.y;
+        tz = zoomForPlayer(followRec.cur, w);
+      } else {
+        tx = cx; ty = cy; tz = arenaZoom;
+      }
+      if (!cam.init) {
+        cam.x = tx; cam.y = ty; cam.zoom = tz; cam.init = true;
+      } else {
+        // 평소 8/4, 사망 5초 고정 뒤 전환 구간은 조금 더 천천히 부드럽게(3.2/2.2)
+        var gliding = nowPerf < (cam.glideUntil || 0);
+        var kPos = 1 - Math.exp(-dt * (gliding ? 3.2 : 8.0));   // 프레임 독립 감쇠 — fps 와 상관없이 같은 부드러움
+        var kZoom = 1 - Math.exp(-dt * (gliding ? 2.2 : 4.0));
+        var moveX = (tx - cam.x) * kPos;
+        var moveY = (ty - cam.y) * kPos;
+        if (gliding) {
+          // 아레나 건너편으로 넘어갈 때도 화면이 튀지 않게 전환 구간 최고 이동 속도를 제한한다(2600px/s → 1.6초에 ~4000px)
+          var maxMove = 2600 * dt;
+          var moveLen = Math.hypot(moveX, moveY);
+          if (moveLen > maxMove) { moveX = moveX / moveLen * maxMove; moveY = moveY / moveLen * maxMove; }
+        }
+        cam.x += moveX;
+        cam.y += moveY;
+        cam.zoom += (tz - cam.zoom) * kZoom;
+      }
     }
     var zoom = Math.max(0.004, cam.zoom);
     var camX = cam.x, camY = cam.y;
     var lowZoom = zoom < 0.28;
-    LIVE.view.x = camX; LIVE.view.y = camY; LIVE.view.zoom = zoom; LIVE.view.arenaView = !followRec;
+    LIVE.view.x = camX; LIVE.view.y = camY; LIVE.view.zoom = zoom; LIVE.view.arenaView = !followRec && !hold;
     var viewL = camX - w / (2 * zoom), viewR = camX + w / (2 * zoom);
     var viewT = camY - h / (2 * zoom), viewB = camY + h / (2 * zoom);
+    LIVE.viewL = viewL; LIVE.viewR = viewR; LIVE.viewT = viewT; LIVE.viewB = viewB;
     function sx(x) { return (x - camX) * zoom + w / 2; }
     function sy(y) { return (y - camY) * zoom + h / 2; }
 
@@ -2081,14 +2529,27 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         }
       }
       if (!near) continue;
-      wormItems.push({ rec: rec, p: p, sp: sp, kind: kind, mine: mine, color: playerColorHex(p) });
+      var skinKey = (Number(p.skinIndex) || 0) + '|' + (p.colorHint || '') + '|' + kind;
+      if (!rec.skin || rec.skinKey !== skinKey) {
+        rec.skinKey = skinKey;
+        rec.skin = wormSkinFor(p);
+        rec.accent = wormEyeColor(rec.skin);
+      }
+      if (rec.blinkSeed == null) rec.blinkSeed = stableSeed(p.id || p.name || 'worm');
+      wormItems.push({
+        rec: rec, p: p, sp: sp, kind: kind, mine: mine, color: playerColorHex(p),
+        skin: rec.skin, accent: rec.accent, blinkSeed: rec.blinkSeed
+      });
     }
     wormItems.sort(function (a, b) {
       var ra = a.mine ? 3 : ((a.kind === 'pickle' || a.kind === 'ai') ? 2 : (a.kind === 'human' ? 1 : 0));
       var rb = b.mine ? 3 : ((b.kind === 'pickle' || b.kind === 'ai') ? 2 : (b.kind === 'human' ? 1 : 0));
       return ra - rb;
     });
-    for (var wk = 0; wk < wormItems.length; wk++) drawWormBody(c, wormItems[wk], zoom);
+    for (var wk = 0; wk < wormItems.length; wk++) {
+      updateWormFaceState(wormItems[wk], dt, nowPerf);   // 먹이 근처면 입을 '아~' 벌릴 준비
+      drawWormBody(c, wormItems[wk], zoom, nowPerf);
+    }
 
     // 8) 죽음 폭발
     drawBursts(c, nowPerf, zoom);
@@ -2103,7 +2564,7 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
       var pw = it.p;
       var hsx = sx(it.sp.x), hsy = sy(it.sp.y);
       if (hsx < -60 || hsx > w + 60 || hsy < -40 || hsy > h + 40) continue;
-      var hrScreen = Math.max(3, (Number(pw.radius) || 15) * zoom);
+      var hrScreen = Math.max(3, (Number(pw.radius) || 15) * 1.26 * zoom);
       if (it.kind === 'npc' || it.kind === 'ai') {
         if (lowZoom) continue;
         if (it.kind === 'ai') continue; // ws 모드 AI 도 기존처럼 강조 없음
@@ -2353,7 +2814,10 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
           }
         }
         if (mineP) base += ' · ★ ' + playerDisplayName(mineP) + (mineP.dead ? ' 탈락' : ' ' + fmtNum(mineP.score) + '점 출전 중');
-        if (LIVE.mode === 'arena') {
+        if (LIVE.cam.hold) {
+          var holdLeft = Math.max(1, Math.ceil((LIVE.cam.hold.until - performance.now()) / 1000));
+          base += ' · 💥 ' + (LIVE.cam.hold.name || '지렁이') + ' 사망 지점 ' + holdLeft + '초 지켜보는 중';
+        } else if (LIVE.mode === 'arena') {
           var fid = currentFollowId();
           if (fid && LIVE.byId[fid]) {
             var fp = LIVE.byId[fid].cur;
@@ -2424,6 +2888,8 @@ code{font-family:'JetBrains Mono','Pretendard',monospace;font-size:.92em;color:#
         var btn = ev.target && ev.target.closest ? ev.target.closest('.cam-chip') : null;
         if (!btn) return;
         if (btn.getAttribute('data-arena') === '1') {
+          LIVE.cam.hold = null;
+          LIVE.cam.glideUntil = 0;
           LIVE.cam.mode = 'arena';
           LIVE.cam.followId = null;
           updateCamChips();
